@@ -1,0 +1,52 @@
+{
+  "filename": "python.mp4",
+  "original_filename": "python.mp4",
+  "stored_filename": "original.mp4",
+  "duration_seconds": 52.199726493445844,
+  "fps": 29.981,
+  "audio_available": true,
+  "transcript_available": true,
+  "audio_status": "transcribed",
+  "audio_error": null,
+  "transcript": "Introduction to Python. Hello developers, welcome to day one of Python. What is Python? Python is a high-level interpreted programming language known for its simplicity and readability. It's great for beginners and widely used in artificial intelligence, scientific computing, web development, data analysis, and more. To download Python, go to this website, click download, and install it. Also, download VS Code from this website and install it. Create a new folder called... Right click on it and open it in VS Code. Click the extensions button, search for Python, and install the extension. Also, make sure you install Code Runner. Now create a Python file first, program.pi, and write, print, hello world. Run the program and you'll see the output of your first Python program. That's it for day one. Follow PyCodeHub for day two.",
+  "frames_analyzed": 4,
+  "frames_unavailable": 1,
+  "frames": [
+    {
+      "frame_number": 1,
+      "timestamp": 0.0,
+      "timestamp_formatted": "00:00:00",
+      "status": "analyzed",
+      "description": "### Confirmed observations\n- The image is a digital graphic composed of two main vertical sections:\n  - **Left section:** A textured background with a grid overlay. The texture has a mottled, cloudy appearance. The color transitions vertically from dark gray/black at the top to a muted olive-green/yellow at the bottom.\n  - **Right section:** A plain, solid white vertical band occupying roughly the right third of the image.\n- A faint, light-colored grid pattern (thin lines forming squares) is visible over the entire left textured section.\n- Text is present in the lower-left area of the textured section:\n  - The text reads: **©Pycode.Hubb**\n  - The font is sans-serif, light gray or off-white, and appears slightly transparent or blended with the background.\n- No people, animals, distinct objects, or activities are visible.\n- No other legible text, labels, numbers, or symbols are present.\n\n### Uncertain details\n- The exact nature of the texture (e.g., whether it’s meant to represent stone, fabric, or abstract noise) cannot be determined.\n- The purpose or context of the image (e.g., wallpaper, design element, placeholder) is not indicated.\n- Whether the grid is part of the texture or a separate overlay layer is not discernible.\n\n### Unavailable information\n- Any intended meaning, symbolism, or usage context for the image.\n- Source file metadata or creation software.\n- High-resolution detail of the texture or grid lines due to image compression/quality."
+    },
+    {
+      "frame_number": 2,
+      "timestamp": 13.05,
+      "timestamp_formatted": "00:00:13",
+      "status": "analyzed",
+      "description": "### Confirmed observations\n- The image is a digital graphic with a dark background that transitions from near-black at the top to green at the bottom.\n- A faint grid pattern is visible across the background.\n- Prominent white text in the upper-middle area reads: “What is Python?”\n- Below that, smaller white text reads: “It’s great for beginners and wid”\n- Near the bottom, in lighter/grayish text, is the watermark: “©Pycode.Hubb”\n- The layout is simple and centered, with no people, objects, or activities depicted.\n- The right side of the image is blank white space, suggesting the graphic may be part of a larger layout or slide.\n\n### Uncertain details\n- The phrase “and wid” appears incomplete; the full word or sentence is not visible.\n- The exact font, size, or design intent beyond what is visible cannot be determined.\n\n### Unavailable information\n- No additional context (e.g., source, date, purpose) is provided in the image.\n- No interactive elements, links, or navigation are visible."
+    },
+    {
+      "frame_number": 3,
+      "timestamp": 26.1,
+      "timestamp_formatted": "00:00:26",
+      "status": "analyzed",
+      "description": "### Confirmed observations\n- The image shows a screenshot of a web browser window centered on a dark, grid-patterned background.\n- The browser tab title reads “Download Visual Studio Code” with the Visual Studio Code logo next to it.\n- The address bar displays the URL “code.visualstudio.com/download.”\n- Inside the webpage, the Visual Studio Code logo and the text “Visual Studio Code” are visible near the top center.\n- A large red arrow is overlaid on the webpage, pointing upward toward the “Visual Studio Code” heading/logo area.\n- At the bottom of the image, the text “©Pycode.Hubb” is visible in light gray.\n- The overall layout suggests an instructional or tutorial-style image highlighting where to find or click the Visual Studio Code download page.\n\n### Uncertain details\n- The exact browser application is not identifiable from the visible UI elements.\n- The full content of the webpage below the heading is not visible; only the top portion is shown.\n\n### Unavailable information\n- No people are visible in the scene.\n- No additional objects, activities, or environmental details beyond the browser screenshot and background are visible."
+    },
+    {
+      "frame_number": 4,
+      "timestamp": 39.15,
+      "timestamp_formatted": "00:00:39",
+      "status": "analyzed",
+      "description": "### Confirmed observations\n- The image is heavily blurred, likely due to motion or camera shake, making most details indistinct.\n- The scene appears to be indoors, with a dark background.\n- In the upper portion, there are horizontal streaks of light and color, including orange/yellow, blue, and green. These resemble illuminated signs or screens, but their content is unreadable.\n- Below these lights, there is a large area of blurred white text on a dark background, possibly a menu board or informational display, but no words are legible.\n- In the lower-left corner, a small, out-of-focus object with a red tip is visible, possibly a pen, marker, or part of a device.\n- A bright white vertical edge is visible on the right side of the lower section, which could be the frame of a screen, monitor, or panel.\n- The overall layout suggests a public space such as a transit station, airport, or control room, but this is inferred from the types of elements present (signs, displays) rather than confirmed by clear visual evidence.\n\n### Uncertain details\n- The exact nature of the colored lights (e.g., whether they are LED strips, neon signs, or screen elements).\n- The content of any text or symbols on the displays.\n- The identity of the red-tipped object in the foreground.\n- Whether the white vertical edge belongs to a physical object or is a reflection/artifact.\n\n### Unavailable information\n- No readable text is available due to extreme blur.\n- No identifiable people, specific objects, or activities can be confirmed.\n- The precise environment (e.g., airport vs. train station) cannot be determined from visible evidence alone."
+    },
+    {
+      "frame_number": 5,
+      "timestamp": 52.2,
+      "timestamp_formatted": "00:00:52",
+      "status": "unavailable",
+      "description": "Frame could not be extracted."
+    }
+  ],
+  "video_id": "af9ea401a4af44f689103a48ad32e7f0"
+}

@@ -1,0 +1,3977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexaRAG - AI Knowledge Workspace</title>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+
+<style>
+:root {
+    --bg:#071225;
+    --panel:#17263d;
+    --panel2:#1c304b;
+    --gold:#f5c95f;
+    --gold-light:#ffe69a;
+    --text:#f3f5fa;
+    --muted:#aeb8c9;
+    --border:rgba(224,192,111,.32);
+    --green:#65d99b;
+    --red:#ff9999;
+}
+
+* {box-sizing:border-box;margin:0;padding:0}
+html {scroll-behavior:smooth}
+
+body {
+    min-height:100vh;
+    background:
+        radial-gradient(circle at 20% 45%,rgba(225,169,55,.10),transparent 30%),
+        radial-gradient(circle at 85% 45%,rgba(39,103,190,.15),transparent 35%),
+        var(--bg);
+    color:var(--text);
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:15.5px;
+    line-height:1.6;
+}
+
+button,input,select {font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible {
+    outline:2px solid var(--gold);
+    outline-offset:3px;
+}
+
+/* NAVIGATION */
+
+.navbar {
+    min-height:65px;
+    padding:11px 4%;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+    background:rgba(13,24,42,.97);
+    border-bottom:1px solid rgba(130,150,180,.2);
+    position:sticky;
+    top:0;
+    z-index:100;
+}
+
+.nav-left {display:flex;align-items:center;gap:15px}
+
+.menu-btn {
+    width:39px;
+    height:39px;
+    border:1px solid rgba(255,215,120,.35);
+    border-radius:8px;
+    background:rgba(245,201,95,.08);
+    color:var(--gold-light);
+    font-size:23.5px;
+    cursor:pointer;
+}
+
+.menu-btn:hover {background:rgba(245,201,95,.18)}
+
+.brand {
+    color:var(--gold-light);
+    text-decoration:none;
+    font-size:23.5px;
+    font-weight:800;
+    letter-spacing:.06em;
+}
+
+.quick-links {display:flex;gap:20px}
+.quick-links a {color:#c0c9d8;text-decoration:none;font-size:14.5px}
+.quick-links a:hover {color:var(--gold-light)}
+
+.system-status {display:flex;flex-wrap:wrap;gap:6px}
+.status-item {
+    padding:3px 8px;
+    border:1px solid rgba(150,170,195,.24);
+    border-radius:20px;
+    color:#c2ccda;
+    font-size:11px;
+}
+.status-item strong {color:var(--green)}
+
+/* SIDEBAR */
+
+.sidebar-overlay {
+    position:fixed;
+    inset:0;
+    z-index:199;
+    background:rgba(0,0,0,.62);
+    opacity:0;
+    visibility:hidden;
+    transition:opacity .25s,visibility .25s;
+}
+
+.sidebar-overlay.active {opacity:1;visibility:visible}
+
+.conversation-sidebar {
+    position:fixed;
+    top:0;
+    left:0;
+    bottom:0;
+    z-index:200;
+    width:min(340px,88vw);
+    padding:18px;
+    display:flex;
+    flex-direction:column;
+    background:linear-gradient(160deg,#172941,#09172b);
+    border-right:1px solid var(--border);
+    box-shadow:10px 0 35px rgba(0,0,0,.35);
+    transform:translateX(-105%);
+    transition:transform .28s ease;
+}
+
+.conversation-sidebar.open {transform:translateX(0)}
+
+.sidebar-header {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding-bottom:15px;
+    border-bottom:1px solid rgba(255,255,255,.12);
+}
+
+.sidebar-brand {
+    color:var(--gold-light);
+    font-size:19px;
+    font-weight:800;
+}
+
+.close-sidebar {
+    width:34px;
+    height:34px;
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:7px;
+    background:rgba(255,255,255,.06);
+    color:white;
+    font-size:21.5px;
+    cursor:pointer;
+}
+
+.sidebar-chat-actions {
+    display:flex;
+    gap:8px;
+    margin:15px 0;
+}
+
+.sidebar-chat-actions button {
+    flex:1;
+    min-width:0;
+}
+
+.sidebar-section-title {
+    color:var(--gold-light);
+    font-size:13.5px;
+    font-weight:700;
+    margin:4px 0 10px;
+}
+
+.conversation-list {
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    display:grid;
+    align-content:start;
+    gap:7px;
+    padding-right:3px;
+}
+
+.conversation-row {
+    padding:9px;
+    border:1px solid rgba(255,255,255,.11);
+    border-radius:8px;
+    background:rgba(255,255,255,.035);
+}
+
+.conversation-row.current {
+    border-color:rgba(255,215,120,.55);
+    background:rgba(245,201,95,.10);
+}
+
+.conversation-info {min-width:0}
+
+.conversation-title {
+    display:block;
+    color:#e9edf5;
+    font-size:13.5px;
+    font-weight:700;
+    overflow-wrap:anywhere;
+}
+
+.conversation-date {
+    display:block;
+    margin-top:3px;
+    color:var(--muted);
+    font-size:11px;
+}
+
+.conversation-row-actions {
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:8px;
+}
+
+.conversation-row-actions button {
+    padding:5px 8px;
+    border:1px solid rgba(255,215,120,.35);
+    border-radius:5px;
+    background:rgba(245,201,95,.07);
+    color:var(--gold-light);
+    font-size:11px;
+    cursor:pointer;
+}
+
+.conversation-row-actions button:hover {
+    background:rgba(245,201,95,.17);
+}
+
+.conversation-row-actions .history-delete {
+    border-color:rgba(255,130,130,.4);
+    color:#ffaaaa;
+}
+
+.history-download-wrap {position:relative;display:inline-flex}
+.history-download-menu {
+    position:absolute;
+    top:calc(100% + 5px);
+    left:0;
+    z-index:5;
+    min-width:105px;
+    padding:5px;
+    border:1px solid rgba(255,215,120,.4);
+    border-radius:7px;
+    background:#10213a;
+    box-shadow:0 8px 20px rgba(0,0,0,.35);
+}
+.history-download-menu[hidden] {display:none}
+.history-download-menu button {
+    display:block;
+    width:100%;
+    text-align:left;
+    white-space:nowrap;
+}
+
+.conversation-empty {
+    padding:15px 8px;
+    color:var(--muted);
+    font-size:12.5px;
+    text-align:center;
+}
+
+.sidebar-footer {
+    padding-top:12px;
+    border-top:1px solid rgba(255,255,255,.12);
+    color:var(--muted);
+    font-size:11px;
+}
+
+/* PAGE */
+
+.container {
+    width:min(1450px,calc(100% - 36px));
+    margin:auto;
+    padding:25px 0 35px;
+}
+
+.hero {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+    padding-bottom:17px;
+    border-bottom:1px solid rgba(160,177,204,.2);
+}
+
+.hero h1 {
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(29px,4vw,39px);
+    font-weight:400;
+}
+
+.hero p {color:var(--muted);margin-top:3px;font-size:14.5px}
+
+.tech-badge {
+    padding:7px 12px;
+    border:1px solid rgba(255,220,135,.5);
+    border-radius:25px;
+    color:#f8df9e;
+    background:rgba(225,183,91,.08);
+    font-size:12.5px;
+}
+
+.intro {margin:14px 0 20px;color:#c3ccda;font-size:14.5px}
+
+/* MAIN WORKSPACE */
+
+.workspace {
+    display:grid;
+    grid-template-columns:minmax(300px,.85fr) minmax(0,1.5fr);
+    gap:18px;
+    align-items:stretch;
+}
+
+.panel {
+    min-width:0;
+    padding:17px;
+    border:1px solid var(--border);
+    border-radius:13px;
+    background:linear-gradient(135deg,rgba(35,51,74,.97),rgba(17,31,52,.98));
+    box-shadow:0 8px 25px rgba(0,0,0,.13);
+}
+
+.panel-title {
+    display:flex;
+    align-items:center;
+    gap:9px;
+    margin-bottom:5px;
+    font-size:20px;
+    font-weight:700;
+}
+
+.step-number {
+    width:27px;
+    height:27px;
+    display:grid;
+    place-items:center;
+    border:1px solid rgba(255,214,116,.5);
+    border-radius:7px;
+    background:rgba(245,201,95,.12);
+    color:var(--gold-light);
+    font-size:12.5px;
+}
+
+.panel-description {margin-bottom:13px;color:#b9c3d1;font-size:13.5px}
+
+.section-heading {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:8px;
+}
+
+.section-heading h3 {color:var(--gold-light);font-size:17px}
+.section-description {color:var(--muted);font-size:12.5px;margin-bottom:10px}
+
+/* UPLOAD TABS */
+
+.upload-tabs {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:7px;
+    margin:15px 0 5px;
+    padding:5px;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:9px;
+    background:rgba(5,15,30,.45);
+}
+
+.upload-tab {
+    min-height:39px;
+    border:1px solid transparent;
+    border-radius:7px;
+    background:transparent;
+    color:#b9c3d1;
+    font-size:13.5px;
+    font-weight:700;
+    cursor:pointer;
+}
+
+.upload-tab:hover {background:rgba(245,201,95,.08);color:var(--gold-light)}
+.upload-tab.active {
+    border-color:rgba(255,215,120,.5);
+    background:rgba(245,201,95,.14);
+    color:var(--gold-light);
+}
+
+.upload-tab-panel {display:none;padding-top:12px}
+.upload-tab-panel.active {display:block}
+.upload-tab-panel .upload-group {padding-top:5px;border-top:0}
+
+/* UPLOAD AREA */
+
+.upload-panel {padding:17px}
+.upload-group {padding:13px 0;border-top:1px solid rgba(255,255,255,.12)}
+
+.dropzone,.video-dropzone {
+    min-height:100px;
+    padding:12px;
+    display:grid;
+    place-items:center;
+    border:1px dashed rgba(255,215,120,.6);
+    border-radius:9px;
+    background:rgba(255,255,255,.025);
+    text-align:center;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.dropzone:hover,.dropzone.dragover,.video-dropzone:hover,.video-dropzone.dragover {
+    border-color:#ffe18c;
+    background:rgba(245,201,95,.1);
+}
+
+.dropzone input,.video-dropzone input {display:none}
+.upload-icon {font-size:28px;color:var(--gold-light);line-height:1.5}
+.dropzone p,.video-dropzone p {font-size:13.5px;color:#e6e9ef}
+.gold-text {color:var(--gold-light);font-weight:700}
+.drop-hint {display:block;margin-top:3px;color:#aab4c3;font-size:11px}
+
+.file-item {
+    padding:7px 9px;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:7px;
+    color:#d8e0ec;
+    background:rgba(255,255,255,.035);
+    font-size:12.5px;
+    overflow-wrap:anywhere;
+}
+
+#fileList,#imageFileList {display:grid;gap:6px;margin-top:8px}
+
+.primary-btn {
+    min-height:37px;
+    padding:8px 13px;
+    border:1px solid rgba(255,226,145,.65);
+    border-radius:7px;
+    background:linear-gradient(135deg,#ffe28b,#e9ad32);
+    color:#251b09;
+    font-size:13.5px;
+    font-weight:700;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.primary-btn:hover:not(:disabled) {transform:translateY(-1px)}
+.primary-btn:disabled {opacity:.45;cursor:not-allowed}
+
+.secondary-btn {
+    min-height:34px;
+    padding:7px 11px;
+    border:1px solid rgba(255,215,120,.45);
+    border-radius:7px;
+    background:rgba(245,201,95,.07);
+    color:var(--gold-light);
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+}
+
+.secondary-btn:hover {background:rgba(245,201,95,.15)}
+.upload-group>.primary-btn {width:100%;margin-top:8px}
+
+.status-message {
+    min-height:19px;
+    margin-top:7px;
+    color:var(--muted);
+    font-size:12.5px;
+    overflow-wrap:anywhere;
+}
+
+.status-message.ok {color:var(--green)}
+.status-message.error {color:var(--red)}
+.status-message.pending {color:var(--gold-light)}
+
+.field-label {
+    display:block;
+    margin:9px 0 5px;
+    color:#dbe3ef;
+    font-size:12.5px;
+    font-weight:600;
+}
+
+.field-control {
+    width:100%;
+    min-height:37px;
+    padding:8px 10px;
+    border:1px solid rgba(155,176,205,.35);
+    border-radius:7px;
+    outline:none;
+    background:rgba(13,27,47,.9);
+    color:white;
+    font-size:13.5px;
+}
+
+.field-control:focus {border-color:var(--gold)}
+.field-control option {background:#14223a;color:white}
+
+.inline-actions {display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.inline-actions .primary-btn,.inline-actions .secondary-btn {flex:1}
+
+/* VIDEO URL */
+
+.video-url-section {margin-top:13px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
+.video-url-section h4 {color:var(--gold-light);font-size:13.5px;margin-bottom:4px}
+.video-url-section p {color:var(--muted);font-size:11px}
+.video-url-section .primary-btn {width:100%;margin-top:8px}
+
+/* KNOWLEDGE LIBRARY */
+
+.library-section {padding-top:13px;margin-top:13px;border-top:1px solid rgba(255,255,255,.13)}
+.document-list,.video-list {display:grid;gap:7px;margin-top:9px}
+
+.document-row,.video-row {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:9px;
+    padding:8px;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:7px;
+    background:rgba(255,255,255,.03);
+}
+
+.document-info,.video-row-name {
+    min-width:0;
+    overflow-wrap:anywhere;
+    color:#e5eaf2;
+    font-size:12.5px;
+}
+
+.document-info small,.video-row-name small {display:block;margin-top:2px;color:var(--muted)}
+
+.delete-btn {
+    flex:0 0 auto;
+    min-height:30px;
+    padding:5px 8px;
+    border:1px solid rgba(255,130,130,.45);
+    border-radius:6px;
+    background:rgba(190,55,55,.12);
+    color:#ffaaaa;
+    font-size:11px;
+    font-weight:700;
+    cursor:pointer;
+}
+
+.delete-btn:hover:not(:disabled) {background:rgba(190,55,55,.25)}
+.delete-btn:disabled {opacity:.5;cursor:wait}
+
+/* CHAT */
+
+.chat-panel {display:flex;flex-direction:column;min-height:650px;position:relative}
+.chat-heading {display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+.ai-badge {
+    padding:4px 9px;
+    border:1px solid rgba(101,217,155,.3);
+    border-radius:20px;
+    color:var(--green);
+    font-size:11px;
+}
+
+.chat-intro {color:var(--muted);font-size:13.5px;margin:5px 0 14px}
+
+.current-conversation {
+    margin:0 0 9px;
+    color:var(--muted);
+    font-size:12.5px;
+    overflow-wrap:anywhere;
+}
+
+#chatLog {
+    flex:1;
+    min-height:420px;
+    max-height:650px;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:13px;
+    padding:14px;
+    border:1px solid rgba(142,165,195,.22);
+    border-radius:10px;
+    background:rgba(9,23,42,.55);
+}
+
+.empty-state {
+    flex:1;
+    min-height:350px;
+    display:grid;
+    place-items:center;
+    text-align:center;
+    padding:25px;
+    color:#c0cad9;
+}
+
+.empty-state .empty-icon {font-size:42.5px;margin-bottom:10px}
+.empty-state strong {display:block;color:var(--gold-light);font-size:19px}
+.empty-state p {font-size:13.5px;margin-top:7px}
+
+.turn {
+    max-width:100%;
+    padding:12px 14px;
+    border:1px solid rgba(150,170,200,.22);
+    border-radius:10px;
+    background:rgba(25,42,66,.9);
+    overflow-wrap:anywhere;
+}
+
+.turn.question {
+    align-self:flex-end;
+    max-width:85%;
+    border-color:rgba(255,215,120,.45);
+}
+
+.turn.answer {
+    align-self:flex-start;
+    width:100%;
+    background:rgba(74,103,140,.32);
+}
+
+.role {margin-bottom:5px;color:var(--gold-light);font-size:12.5px;font-weight:700}
+.turn.answer .role {color:#a7e8c0}
+
+.content {color:#f2f5fa;font-size:15.5px;line-height:1.75;overflow-wrap:anywhere}
+.content h1,.content h2,.content h3 {margin:14px 0 7px;color:#fff0bd}
+.content p {margin:8px 0}
+.content ul,.content ol {padding-left:24px;margin:9px 0}
+.content pre {overflow-x:auto;padding:11px;margin:10px 0;border-radius:8px;background:#091323}
+.content code {color:#ffe09a;font-family:Consolas,monospace}
+
+.answer-export-actions {
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:12px;
+}
+.answer-export-btn {
+    padding:7px 11px;
+    border:1px solid rgba(255,215,120,.38);
+    border-radius:7px;
+    background:rgba(13,28,48,.8);
+    color:var(--gold-light);
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:background .2s ease,border-color .2s ease;
+}
+.answer-export-btn:hover:not(:disabled) {
+    background:rgba(255,215,120,.12);
+    border-color:var(--gold);
+}
+.answer-export-btn:disabled {opacity:.55;cursor:wait}
+
+.sources {
+    display:flex;
+    flex-wrap:wrap;
+    gap:7px;
+    margin-top:12px;
+    padding-top:9px;
+    border-top:1px solid rgba(255,255,255,.14);
+}
+
+.source-badge {
+    padding:4px 8px;
+    border:1px solid rgba(255,215,120,.35);
+    border-radius:6px;
+    color:#e7eaf1;
+    font-size:11px;
+}
+
+.source-badge b {color:var(--gold-light)}
+
+#askForm {display:flex;gap:9px;margin-top:13px}
+
+#questionInput {
+    flex:1;
+    width:100%;
+    min-width:0;
+    min-height:46px;
+    padding:11px 13px;
+    border:1px solid rgba(155,176,205,.4);
+    border-radius:8px;
+    outline:none;
+    background:rgba(32,48,72,.9);
+    color:white;
+    font-size:14.5px;
+}
+
+#questionInput:focus {border-color:var(--gold)}
+#askForm .primary-btn {min-width:85px}
+
+/* ADVANCED TOOLS */
+
+.advanced-section {margin-top:19px}
+.advanced-heading {margin-bottom:12px}
+.advanced-heading h2 {font-size:21.5px;color:var(--gold-light)}
+.advanced-heading p {color:var(--muted);font-size:13.5px}
+
+.advanced-grid {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:15px;
+}
+
+.tool-card {
+    min-width:0;
+    padding:15px;
+    border:1px solid var(--border);
+    border-radius:11px;
+    background:linear-gradient(135deg,rgba(35,51,74,.96),rgba(17,31,52,.98));
+}
+
+.tool-card h3 {color:var(--gold-light);font-size:15.5px;margin-bottom:5px}
+.tool-card>p {color:var(--muted);font-size:12.5px;margin-bottom:10px}
+.tool-card .primary-btn,.tool-card .secondary-btn {margin-top:9px}
+.tool-card>.primary-btn {width:100%}
+.tool-card .field-control {margin-bottom:2px}
+.video-question-actions {margin-top:9px}
+.video-question-actions .primary-btn {width:100%}
+
+
+/* ADVANCED DOCUMENT INTELLIGENCE */
+.document-intelligence-section {margin-top:22px}
+.document-intelligence-grid {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:15px;
+}
+.document-intelligence-card {
+    min-width:0;
+    padding:15px;
+    border:1px solid var(--border);
+    border-radius:11px;
+    background:linear-gradient(135deg,rgba(35,51,74,.96),rgba(17,31,52,.98));
+}
+.document-intelligence-card h3 {color:var(--gold-light);font-size:15.5px;margin-bottom:5px}
+.document-intelligence-card>p {color:var(--muted);font-size:12.5px;margin-bottom:10px}
+.document-intelligence-card>.primary-btn {width:100%;margin-top:9px}
+.document-intelligence-card select[multiple] {min-height:125px}
+.tool-output {
+    display:none;
+    margin-top:12px;
+    padding:11px;
+    border:1px solid rgba(142,165,195,.22);
+    border-radius:8px;
+    background:rgba(7,18,37,.58);
+    color:#eaf0f8;
+    font-size:13.5px;
+    overflow-wrap:anywhere;
+}
+.tool-output.visible {display:block}
+.tool-output h4 {color:var(--gold-light);font-size:13.5px;margin-bottom:7px}
+.tool-output .content {font-size:13.5px;line-height:1.7}
+.tool-output .content h1,.tool-output .content h2,.tool-output .content h3 {font-size:15.5px}
+.tool-output .content ul,.tool-output .content ol {padding-left:22px}
+.tool-output-meta {margin-top:8px;color:var(--muted);font-size:11px}
+.document-tool-hint {margin-top:5px;color:var(--muted);font-size:11px}
+
+/* DEDICATED DOCUMENT SUMMARY VIEW */
+#dashboard[hidden], #documentSummary[hidden] {display:none !important}
+.summary-page {min-height:calc(100vh - 90px);padding-top:28px}
+.summary-page-header {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.summary-page-header h1 {color:var(--gold-light);font-size:29px;margin:0 0 6px}
+.summary-page-header p {color:var(--muted);font-size:13.5px;margin:0}
+.summary-workspace {max-width:980px;margin:0 auto;padding:22px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(135deg,rgba(35,51,74,.96),rgba(17,31,52,.98));box-shadow:0 12px 35px rgba(0,0,0,.18)}
+.summary-workspace h2 {color:var(--gold-light);font-size:19px;margin-bottom:7px}
+.summary-workspace>p {color:var(--muted);font-size:13.5px;margin-bottom:18px}
+.summary-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:14px}
+.summary-controls .primary-btn {min-width:190px}
+.summary-result {margin-top:18px}
+.summary-result .content {font-size:14.5px;line-height:1.85}
+.summary-result .content h1,.summary-result .content h2,.summary-result .content h3 {color:var(--gold-light);margin:17px 0 8px}
+.summary-result .content p,.summary-result .content ul,.summary-result .content ol {margin-bottom:11px}
+.summary-result .content li {margin-bottom:6px}
+.summary-result .content strong {color:#fff}
+#documentSummaryNavLink {color:var(--gold-light)}
+
+.footer {margin-top:23px;text-align:center;color:#8e9aab;font-size:12.5px}
+
+
+/* COMPACT TAB-BASED DOCUMENT INTELLIGENCE */
+.intelligence-workspace {max-width:1050px}
+.intelligence-tabs {display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:20px}
+.intelligence-tab {border:1px solid var(--border);border-radius:8px;padding:10px 15px;background:rgba(7,18,37,.45);color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.intelligence-tab.active {background:rgba(214,174,91,.15);border-color:var(--gold-light);color:var(--gold-light)}
+.intelligence-tab-panel[hidden] {display:none!important}
+.intelligence-tab-panel h2 {color:var(--gold-light);font-size:19px;margin-bottom:7px}
+.intelligence-tab-panel>p {color:var(--muted);font-size:13.5px;margin-bottom:18px}
+.intelligence-tab-panel .document-intelligence-card {max-width:100%;padding:0;border:0;background:transparent;box-shadow:none}
+.intelligence-tab-panel .tool-output {max-height:390px;overflow:auto;overscroll-behavior:contain}
+.intelligence-tab-panel .summary-result {max-height:480px;overflow:auto;overscroll-behavior:contain}
+@media(max-width:560px){.intelligence-tabs{display:grid;grid-template-columns:1fr}.intelligence-tab{width:100%}.intelligence-tab-panel .tool-output{max-height:340px}}
+
+/* RESPONSIVE */
+
+@media(max-width:950px) {
+    .workspace {grid-template-columns:minmax(260px,.8fr) minmax(0,1.2fr)}
+    .advanced-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .document-intelligence-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:720px) {
+    .navbar {position:relative;flex-wrap:wrap}
+    .system-status {width:100%}
+    .workspace {grid-template-columns:1fr}
+    .chat-panel {min-height:550px}
+    #chatLog {min-height:350px}
+}
+
+@media(max-width:560px) {
+    .container {width:calc(100% - 22px);padding-top:17px}
+    .hero {align-items:flex-start;flex-direction:column}
+    .quick-links {gap:12px}
+    .panel {padding:13px}
+    .advanced-grid {grid-template-columns:1fr}
+    .document-intelligence-grid {grid-template-columns:1fr}
+    .summary-page-header {align-items:flex-start;flex-direction:column}
+    .summary-controls {grid-template-columns:1fr}
+    .summary-controls .primary-btn {width:100%}
+    .summary-workspace {padding:15px}
+    #askForm {flex-direction:column}
+    #askForm .primary-btn {width:100%}
+    .document-row,.video-row {align-items:flex-start}
+    .tech-badge {font-size:11px}
+    .upload-tab {font-size:11px}
+}
+
+/* AUTHENTICATION */
+.auth-shell {
+    min-height:100vh;
+    display:grid;
+    place-items:center;
+    padding:24px;
+    background:
+        radial-gradient(circle at 18% 25%,rgba(225,169,55,.13),transparent 32%),
+        radial-gradient(circle at 82% 75%,rgba(39,103,190,.18),transparent 35%),
+        var(--bg);
+}
+.auth-card {
+    width:min(440px,100%);
+    padding:30px;
+    border:1px solid var(--border);
+    border-radius:16px;
+    background:linear-gradient(145deg,rgba(35,51,74,.98),rgba(12,27,48,.99));
+    box-shadow:0 20px 60px rgba(0,0,0,.35);
+}
+.auth-brand {color:var(--gold-light);font-size:24.5px;font-weight:800;letter-spacing:.07em;text-align:center}
+.auth-subtitle {margin:5px 0 22px;color:var(--muted);font-size:13.5px;text-align:center}
+.auth-tabs {display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:18px;padding:5px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(5,15,30,.45)}
+.auth-tab {padding:9px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--muted);font-weight:700;cursor:pointer}
+.auth-tab.active {border-color:rgba(255,215,120,.5);background:rgba(245,201,95,.14);color:var(--gold-light)}
+.auth-form[hidden] {display:none!important}
+
+.forgot-password-link {
+    display:block;
+    margin:10px 0 0 auto;
+    padding:4px 0;
+    border:0;
+    background:transparent;
+    color:var(--gold-light);
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+}
+.forgot-password-link:hover {text-decoration:underline}
+#resetPasswordForm[hidden] {display:none!important}
+.auth-form .primary-btn {width:100%;margin-top:18px;min-height:42px}
+.auth-message {min-height:20px;margin-top:12px;font-size:13.5px;text-align:center}
+.auth-message.error {color:var(--red)}
+.auth-message.ok {color:var(--green)}
+.auth-note {margin-top:16px;color:var(--muted);font-size:11px;text-align:center}
+.user-area {display:flex;align-items:center;gap:9px}
+.user-email {max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#dce5f2;font-size:12.5px}
+.logout-btn {padding:6px 10px;border:1px solid rgba(255,130,130,.4);border-radius:6px;background:rgba(190,55,55,.1);color:#ffb1b1;font-size:12.5px;cursor:pointer}
+body:not(.authenticated) .navbar,
+body:not(.authenticated) .conversation-sidebar,
+body:not(.authenticated) .sidebar-overlay,
+body:not(.authenticated) main.container {display:none!important}
+body.authenticated #authScreen {display:none!important}
+@media(max-width:560px){.auth-card{padding:22px}.user-email{max-width:105px}}
+
+
+/* ===== LUXURY LIGHT THEME: CHAMPAGNE, IVORY AND GOLD ===== */
+:root{
+  --bg:#f7f0e3;--panel:#ffffff;--panel2:#fbf5e8;
+  --gold:#b88a2d;--gold-light:#8f6414;
+  --text:#1b2740;--muted:#5b6475;
+  --border:rgba(176,134,48,.36);--green:#1e8a56;--red:#c0392b;
+  --ink:#1b2740;--gold-deep:#a47a1f;--gold-soft:#e9cf8f;
+  --ease:cubic-bezier(.22,.8,.26,1);
+  --shadow:0 14px 40px rgba(90,64,16,.12);
+}
+html{background:linear-gradient(135deg,#fbf6ea 0%,#f4e9d3 45%,#efe3ca 100%) fixed;min-height:100%}
+body{
+  background:transparent;
+  color:var(--ink);font-size:15.5px;line-height:1.65;overflow-x:hidden}
+
+/* animated ambient light: warm gold, pearl and soft sapphire */
+body::before{
+  content:"";position:fixed;inset:-25%;z-index:-3;pointer-events:none;
+  background:
+    radial-gradient(38% 34% at 15% 25%,rgba(233,196,106,.75),transparent 70%),
+    radial-gradient(34% 38% at 85% 20%,rgba(140,175,225,.55),transparent 70%),
+    radial-gradient(40% 36% at 75% 85%,rgba(226,184,96,.60),transparent 70%),
+    radial-gradient(32% 34% at 20% 85%,rgba(255,255,255,.85),transparent 70%);
+  filter:blur(22px);
+  animation:auroraShift 16s ease-in-out infinite alternate}
+@keyframes auroraShift{
+  0%{transform:translate3d(-3%,-2%,0) rotate(0) scale(1)}
+  50%{transform:translate3d(3%,2%,0) rotate(3deg) scale(1.07)}
+  100%{transform:translate3d(-2%,3%,0) rotate(-2deg) scale(1.03)}}
+
+/* fine gold lattice and slow light sweep */
+body::after{
+  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+    linear-gradient(115deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%) 0 0/250% 100%,
+    repeating-linear-gradient(45deg,rgba(176,134,48,.12) 0 1px,transparent 1px 46px),
+    repeating-linear-gradient(-45deg,rgba(176,134,48,.12) 0 1px,transparent 1px 46px),
+    radial-gradient(ellipse at center,transparent 55%,rgba(150,110,40,.16) 100%);
+  animation:lightSweep 12s ease-in-out infinite}
+@keyframes lightSweep{0%{background-position:150% 0,0 0,0 0,0 0}100%{background-position:-150% 0,0 0,0 0,0 0}}
+
+/* floating gold dust */
+.bg-orbs{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.bg-orbs span{position:absolute;bottom:-20px;border-radius:50%;opacity:0;
+  background:radial-gradient(circle,rgba(196,146,40,1),rgba(205,160,60,0) 70%);
+  animation:floatUp linear infinite}
+.bg-orbs span:nth-child(1){left:7%;width:7px;height:7px;animation-duration:24s;animation-delay:0s}
+.bg-orbs span:nth-child(2){left:19%;width:5px;height:5px;animation-duration:30s;animation-delay:5s}
+.bg-orbs span:nth-child(3){left:33%;width:9px;height:9px;animation-duration:27s;animation-delay:10s}
+.bg-orbs span:nth-child(4){left:47%;width:6px;height:6px;animation-duration:33s;animation-delay:2s}
+.bg-orbs span:nth-child(5){left:60%;width:8px;height:8px;animation-duration:28s;animation-delay:8s}
+.bg-orbs span:nth-child(6){left:72%;width:5px;height:5px;animation-duration:31s;animation-delay:13s}
+.bg-orbs span:nth-child(7){left:84%;width:7px;height:7px;animation-duration:26s;animation-delay:6s}
+.bg-orbs span:nth-child(8){left:94%;width:6px;height:6px;animation-duration:29s;animation-delay:11s}
+@keyframes floatUp{
+  0%{transform:translate3d(0,0,0) scale(.6);opacity:0}
+  15%{opacity:.95}85%{opacity:.5}
+  100%{transform:translate3d(28px,-110vh,0) scale(1.15);opacity:0}}
+
+/* ---------- navigation ---------- */
+.navbar{background:rgba(255,251,242,.80);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(176,134,48,.30);box-shadow:0 8px 28px rgba(90,64,16,.10)}
+.navbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,#c99a3c,transparent);
+  background-size:35% 100%;background-repeat:no-repeat;animation:navGlow 8s ease-in-out infinite}
+@keyframes navGlow{from{background-position:-40% 0}to{background-position:140% 0}}
+.brand,.auth-brand{background:linear-gradient(100deg,#8f6414,#d4a437 40%,#f1d98e 50%,#d4a437 60%,#8f6414);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:goldShimmer 7s linear infinite}
+@keyframes goldShimmer{from{background-position:200% 0}to{background-position:-20% 0}}
+.quick-links a{color:#4a5468;position:relative;padding:4px 0;transition:color .3s var(--ease)}
+.quick-links a:hover,#documentSummaryNavLink{color:var(--gold-deep)}
+.quick-links a::after{content:"";position:absolute;left:0;bottom:-2px;height:2px;width:100%;
+  background:linear-gradient(90deg,#b88a2d,#e3bf6a);transform:scaleX(0);transform-origin:left;transition:transform .35s var(--ease)}
+.quick-links a:hover::after{transform:scaleX(1)}
+.status-item{color:#4a5468;border-color:rgba(176,134,48,.30);background:rgba(255,255,255,.55)}
+.status-item strong{color:var(--green)}
+.user-email{color:#2d3a55}
+.logout-btn{background:rgba(192,57,43,.07);border-color:rgba(192,57,43,.38);color:#b03a2e}
+.menu-btn{background:rgba(255,255,255,.7);border-color:rgba(176,134,48,.45);color:var(--gold-deep)}
+.menu-btn:hover{background:#fff}
+
+/* ---------- headings and text ---------- */
+.hero{border-bottom:1px solid rgba(176,134,48,.28)}
+.hero h1{background:linear-gradient(100deg,#1b2740 0%,#1b2740 30%,#a47a1f 50%,#1b2740 70%,#1b2740 100%);
+  background-size:260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:goldShimmer 11s linear infinite}
+.hero p,.intro,.panel-description,.section-description,.chat-intro,.current-conversation,
+.tool-card>p,.document-intelligence-card>p,.advanced-heading p,.summary-workspace>p,
+.intelligence-tab-panel>p,.summary-page-header p,.video-url-section p,.document-tool-hint,.tool-output-meta{color:var(--muted)}
+.intro{color:#3f4a60}
+.tech-badge{color:var(--gold-deep);border-color:rgba(176,134,48,.5);background:rgba(255,255,255,.65)}
+.panel-title{color:var(--ink)}
+.step-number{color:var(--gold-deep);background:rgba(233,196,106,.28);border-color:rgba(176,134,48,.5)}
+.section-heading h3,.advanced-heading h2,.tool-card h3,.document-intelligence-card h3,.video-url-section h4,
+.summary-page-header h1,.summary-workspace h2,.intelligence-tab-panel h2,.tool-output h4,.sidebar-brand,.sidebar-section-title{color:var(--gold-deep)}
+.footer{color:#7a8296}
+
+/* ---------- glass panels ---------- */
+.panel,.tool-card,.summary-workspace,.document-intelligence-card{
+  background:linear-gradient(140deg,rgba(255,255,255,.82),rgba(252,245,229,.74));
+  border:1px solid var(--border);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.9);
+  transition:transform .45s var(--ease),box-shadow .45s var(--ease),border-color .45s var(--ease)}
+.panel:hover,.tool-card:hover{border-color:rgba(176,134,48,.6);
+  box-shadow:0 20px 50px rgba(90,64,16,.17),0 0 0 1px rgba(233,196,106,.25),inset 0 1px 0 #fff}
+.tool-card:hover{transform:translateY(-4px)}
+.intelligence-tab-panel .document-intelligence-card{background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+.library-section,.upload-group,.video-url-section,.sidebar-header,.sidebar-footer,.sources{border-color:rgba(176,134,48,.22)}
+
+/* tabs */
+.upload-tabs,.auth-tabs{background:rgba(255,255,255,.6);border-color:rgba(176,134,48,.28)}
+.upload-tab,.auth-tab,.intelligence-tab{color:#5b6475;background:transparent;border-color:transparent}
+.intelligence-tab{background:rgba(255,255,255,.55);border-color:rgba(176,134,48,.3)}
+.upload-tab:hover,.auth-tab:hover,.intelligence-tab:hover{background:rgba(233,196,106,.22);color:var(--gold-deep)}
+.upload-tab.active,.auth-tab.active,.intelligence-tab.active{background:linear-gradient(135deg,#fff,#f8ecd0);
+  border-color:rgba(176,134,48,.6);color:var(--gold-deep);box-shadow:0 6px 16px rgba(176,134,48,.18)}
+.intelligence-tabs{border-bottom-color:rgba(176,134,48,.3)}
+
+/* dropzones and list rows */
+.dropzone,.video-dropzone{background:rgba(255,255,255,.55);border:1.5px dashed rgba(176,134,48,.65)}
+.dropzone p,.video-dropzone p{color:#2d3a55}
+.gold-text{color:var(--gold-deep)}
+.upload-icon{color:var(--gold-deep)}
+.drop-hint{color:#6b7488}
+.dropzone:hover,.dropzone.dragover,.video-dropzone:hover,.video-dropzone.dragover{
+  background:rgba(233,196,106,.2);border-color:#b88a2d;transform:translateY(-2px);
+  box-shadow:0 12px 28px rgba(176,134,48,.18)}
+.file-item,.document-row,.video-row,.conversation-row{background:rgba(255,255,255,.7);
+  border:1px solid rgba(176,134,48,.22);color:#2d3a55}
+.document-info,.video-row-name{color:#2d3a55}
+.document-info small,.video-row-name small,.conversation-date{color:#6b7488}
+.conversation-title{color:var(--ink)}
+.conversation-row.current{background:rgba(233,196,106,.28);border-color:rgba(176,134,48,.6)}
+.document-row:hover,.video-row:hover,.conversation-row:hover{transform:translateX(3px);background:#fff;border-color:rgba(176,134,48,.55)}
+.conversation-empty,.sidebar-footer{color:#6b7488}
+
+/* forms */
+.field-label{color:#2d3a55}
+.field-control,#questionInput{background:rgba(255,255,255,.92);color:var(--ink);border:1px solid rgba(120,95,40,.35)}
+.field-control::placeholder,#questionInput::placeholder{color:#8a91a1}
+.field-control option{background:#fff;color:var(--ink)}
+.field-control:focus,#questionInput:focus{border-color:#b88a2d;background:#fff;
+  box-shadow:0 0 0 3px rgba(184,138,45,.18),0 6px 20px rgba(184,138,45,.14)}
+.status-message{color:#5b6475}
+.status-message.ok,.auth-message.ok{color:var(--green)}
+.status-message.error,.auth-message.error{color:var(--red)}
+.status-message.pending{color:var(--gold-deep)}
+
+/* ---------- chat ---------- */
+#chatLog{background:rgba(255,255,255,.55);border:1px solid rgba(176,134,48,.28)}
+.ai-badge{color:var(--green);border-color:rgba(30,138,86,.4);background:rgba(255,255,255,.7)}
+.empty-state{color:#4a5468}
+.empty-state strong{color:var(--gold-deep)}
+.empty-state .empty-icon{color:#c99a3c;text-shadow:0 0 22px rgba(201,154,60,.5);animation:iconFloat 5s ease-in-out infinite}
+@keyframes iconFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(5deg)}}
+.turn{background:#fff;border:1px solid rgba(176,134,48,.25);box-shadow:0 6px 18px rgba(90,64,16,.07)}
+.turn.question{background:linear-gradient(135deg,#fdf3d9,#f8e6b8);border-color:rgba(176,134,48,.5)}
+.turn.answer{background:rgba(255,255,255,.92)}
+.role{color:var(--gold-deep)}
+.turn.answer .role{color:#1e7a4d}
+.content{color:#1f2a40}
+.content h1,.content h2,.content h3{color:var(--gold-deep)}
+.content code{color:#ffe09a}
+.content pre{background:#1d2a44}
+.source-badge{color:#2d3a55;background:rgba(255,255,255,.8);border-color:rgba(176,134,48,.4)}
+.source-badge b{color:var(--gold-deep)}
+.answer-export-btn{background:rgba(255,255,255,.85);color:var(--gold-deep);border-color:rgba(176,134,48,.5)}
+.answer-export-btn:hover:not(:disabled){background:#fff}
+
+/* tool output and summary */
+.tool-output{background:rgba(255,255,255,.8);border-color:rgba(176,134,48,.3);color:#1f2a40}
+.summary-result .content h1,.summary-result .content h2,.summary-result .content h3,
+.tool-output .content h1,.tool-output .content h2,.tool-output .content h3{color:var(--gold-deep)}
+.summary-result .content strong{color:#000}
+
+/* sidebar */
+.conversation-sidebar{background:linear-gradient(160deg,#fffaf0,#f3e7cc);border-right:1px solid var(--border);
+  box-shadow:10px 0 40px rgba(90,64,16,.18);transition:transform .45s var(--ease)}
+.sidebar-overlay{background:rgba(35,28,12,.38);backdrop-filter:blur(3px);transition:opacity .4s,visibility .4s}
+.close-sidebar{background:rgba(255,255,255,.8);color:var(--ink);border-color:rgba(176,134,48,.4)}
+.history-download-menu{background:#fffaf0;border-color:rgba(176,134,48,.5);box-shadow:0 10px 26px rgba(90,64,16,.18)}
+
+/* auth */
+.auth-shell{background:transparent}
+.auth-card{background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(252,244,226,.86));
+  border:1px solid rgba(176,134,48,.45);backdrop-filter:blur(16px);position:relative;overflow:hidden;
+  box-shadow:0 30px 80px rgba(90,64,16,.22),0 0 0 1px rgba(255,255,255,.7) inset;
+  animation:riseIn 1s var(--ease) both}
+.auth-card::before{content:"";position:absolute;top:0;left:-60%;width:40%;height:2px;
+  background:linear-gradient(90deg,transparent,#d4a437,transparent);animation:lineSweep 5s ease-in-out infinite}
+@keyframes lineSweep{0%{left:-60%}60%,100%{left:130%}}
+.auth-subtitle,.auth-note{color:var(--muted)}
+
+/* ---------- entrance motion ---------- */
+@keyframes riseIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.hero{animation:riseIn .8s var(--ease) both}
+.intro{animation:riseIn .8s .08s var(--ease) both}
+.workspace .panel:nth-child(1){animation:riseIn .8s .16s var(--ease) both}
+.workspace .panel:nth-child(2){animation:riseIn .8s .26s var(--ease) both}
+.advanced-section{animation:riseIn .8s .36s var(--ease) both}
+.tool-card:nth-child(1){animation:riseIn .7s .42s var(--ease) both}
+.tool-card:nth-child(2){animation:riseIn .7s .52s var(--ease) both}
+.tool-card:nth-child(3){animation:riseIn .7s .62s var(--ease) both}
+.turn{animation:riseIn .45s var(--ease) both}
+.summary-workspace{animation:riseIn .7s var(--ease) both}
+.tool-output.visible{animation:riseIn .5s var(--ease) both}
+.step-number{animation:badgePulse 4s ease-in-out infinite}
+@keyframes badgePulse{0%,100%{box-shadow:0 0 0 rgba(184,138,45,0)}50%{box-shadow:0 0 14px rgba(184,138,45,.35)}}
+.ai-badge{animation:liveGlow 3s ease-in-out infinite}
+@keyframes liveGlow{0%,100%{box-shadow:0 0 0 rgba(30,138,86,0)}50%{box-shadow:0 0 12px rgba(30,138,86,.3)}}
+.tech-badge{animation:badgeFloat 6s ease-in-out infinite}
+@keyframes badgeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
+/* ---------- buttons ---------- */
+.primary-btn,.secondary-btn,.answer-export-btn,.menu-btn,.close-sidebar,.logout-btn,.delete-btn,
+.conversation-row-actions button,.auth-tab,.upload-tab,.intelligence-tab{
+  position:relative;overflow:hidden;isolation:isolate;
+  transition:transform .3s var(--ease),box-shadow .3s var(--ease),background .3s,border-color .3s,color .3s}
+.primary-btn{color:#2b1f08;border:1px solid rgba(150,108,24,.6);letter-spacing:.02em;
+  background:linear-gradient(120deg,#f5d985,#d9a936 55%,#c8962b);background-size:200% 100%;
+  box-shadow:0 8px 20px rgba(176,134,48,.32),inset 0 1px 0 rgba(255,255,255,.6)}
+.primary-btn::before,.secondary-btn::before,.answer-export-btn::before{
+  content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;z-index:-1;transform:skewX(-20deg);
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transition:left .75s var(--ease)}
+.primary-btn:hover:not(:disabled)::before,.secondary-btn:hover::before,.answer-export-btn:hover:not(:disabled)::before{left:130%}
+.primary-btn:hover:not(:disabled){transform:translateY(-3px);background-position:100% 0;
+  box-shadow:0 14px 30px rgba(176,134,48,.42),0 0 0 3px rgba(233,196,106,.28),inset 0 1px 0 rgba(255,255,255,.7)}
+.primary-btn:active:not(:disabled),.secondary-btn:active,.answer-export-btn:active:not(:disabled){
+  transform:translateY(0) scale(.97);transition-duration:.08s}
+#askBtn:not(:disabled),#ingestBtn:not(:disabled),#uploadVideoBtn:not(:disabled),#uploadImagesBtn:not(:disabled),
+#summarizeDocumentBtn:not(:disabled),#loginBtn,#registerBtn{animation:ctaPulse 3.6s ease-in-out infinite}
+@keyframes ctaPulse{0%,100%{box-shadow:0 8px 20px rgba(176,134,48,.32),0 0 0 0 rgba(233,196,106,0),inset 0 1px 0 rgba(255,255,255,.6)}
+  50%{box-shadow:0 10px 24px rgba(176,134,48,.4),0 0 0 7px rgba(233,196,106,.2),inset 0 1px 0 rgba(255,255,255,.6)}}
+.secondary-btn,.conversation-row-actions button{background:rgba(255,255,255,.8);color:var(--gold-deep);border:1px solid rgba(176,134,48,.5)}
+.secondary-btn:hover,.conversation-row-actions button:hover{transform:translateY(-2px);background:#fff;border-color:#b88a2d;box-shadow:0 8px 20px rgba(176,134,48,.22)}
+.conversation-row-actions .history-delete,.delete-btn{background:rgba(192,57,43,.07);border-color:rgba(192,57,43,.4);color:#b03a2e}
+.delete-btn:hover:not(:disabled),.logout-btn:hover{transform:translateY(-2px);background:rgba(192,57,43,.14);box-shadow:0 6px 16px rgba(192,57,43,.2)}
+.menu-btn:hover{transform:rotate(90deg) scale(1.06);box-shadow:0 0 18px rgba(184,138,45,.35)}
+.close-sidebar:hover{transform:rotate(90deg)}
+.upload-tab:hover,.intelligence-tab:hover,.auth-tab:hover{transform:translateY(-2px)}
+
+/* scrollbars */
+*{scrollbar-width:thin;scrollbar-color:#c99a3c rgba(176,134,48,.1)}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:rgba(176,134,48,.08)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#e3bf6a,#b88a2d);border-radius:9px}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+}
+</style>
+</head>
+
+<body>
+
+<div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+
+<!-- LOGIN AND REGISTRATION -->
+<section class="auth-shell" id="authScreen">
+    <div class="auth-card">
+        <div class="auth-brand">⬡ NEXARAG</div>
+        <p class="auth-subtitle">Sign in to your personal AI knowledge workspace.</p>
+
+        <div class="auth-tabs" role="tablist" aria-label="Authentication">
+            <button class="auth-tab active" id="loginTab" type="button" role="tab" aria-selected="true">Login</button>
+            <button class="auth-tab" id="registerTab" type="button" role="tab" aria-selected="false">Create account</button>
+        </div>
+
+        <form class="auth-form" id="loginForm">
+            <label class="field-label" for="loginEmail">Email address</label>
+            <input class="field-control" id="loginEmail" name="email" type="email" autocomplete="username" required maxlength="254" placeholder="you@example.com">
+            <label class="field-label" for="loginPassword">Password</label>
+            <input class="field-control" id="loginPassword" name="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Enter your password">
+            <button class="primary-btn" id="loginBtn" type="submit">Login to NexaRAG</button>
+        </form>
+
+        <button
+            type="button"
+            class="forgot-password-link"
+            id="forgotPasswordLink"
+        >
+            Forgot Password?
+        </button>
+
+        <form class="auth-form" id="resetPasswordForm" hidden>
+            <label class="field-label" for="resetEmail">Registered email address</label>
+            <input class="field-control" id="resetEmail" type="email" required maxlength="254" placeholder="you@example.com">
+
+            <label class="field-label" for="newPassword">New password</label>
+            <input class="field-control" id="newPassword" type="password" required minlength="8" maxlength="128" placeholder="Enter new password">
+
+            <label class="field-label" for="confirmNewPassword">Confirm new password</label>
+            <input class="field-control" id="confirmNewPassword" type="password" required minlength="8" maxlength="128" placeholder="Confirm new password">
+
+            <button class="primary-btn" id="resetPasswordBtn" type="submit">Reset Password</button>
+            <button type="button" class="secondary-btn" id="backToLoginBtn" style="width:100%;margin-top:10px">Back to Login</button>
+        </form>
+
+        <form class="auth-form" id="registerForm" hidden>
+            <label class="field-label" for="registerEmail">Email address</label>
+            <input class="field-control" id="registerEmail" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
+            <label class="field-label" for="registerPassword">Password</label>
+            <input class="field-control" id="registerPassword" name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="Create a password (at least 8 characters)">
+            <label class="field-label" for="confirmPassword">Confirm password</label>
+            <input class="field-control" id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required minlength="8" placeholder="Enter your password again">
+            <button class="primary-btn" id="registerBtn" type="submit">Create account</button>
+        </form>
+
+        
+
+        <div class="auth-message" id="authMessage" role="status" aria-live="polite"></div>
+        <p class="auth-note">Your session is protected by the NexaRAG server.</p>
+    </div>
+</section>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- CONVERSATION SIDEBAR -->
+
+<aside class="conversation-sidebar" id="conversationSidebar"
+       aria-label="Conversation history" aria-hidden="true">
+
+    <div class="sidebar-header">
+        <div class="sidebar-brand">⬡ NEXARAG</div>
+        <button class="close-sidebar" id="closeSidebarBtn"
+                type="button" aria-label="Close menu">×</button>
+    </div>
+
+    <div class="sidebar-chat-actions">
+        <button class="primary-btn" id="newChatBtn" type="button">
+            + New Chat
+        </button>
+
+        <button class="secondary-btn" id="closeChatBtn" type="button">
+            Close Chat
+        </button>
+    </div>
+
+    <div class="section-heading">
+        <h3 class="sidebar-section-title">Conversation History</h3>
+        <button class="secondary-btn" id="refreshConversationsBtn"
+                type="button" title="Refresh history">↻</button>
+    </div>
+
+    <div class="conversation-list" id="conversationList" aria-live="polite">
+        <div class="conversation-empty">Loading conversations...</div>
+    </div>
+
+    <div class="status-message" id="conversationStatus"
+         role="status" aria-live="polite"></div>
+
+    <div class="sidebar-footer">
+        NexaRAG · Your AI conversation workspace
+    </div>
+</aside>
+
+<!-- NAVIGATION -->
+
+<nav class="navbar">
+    <div class="nav-left">
+        <button class="menu-btn" id="menuBtn" type="button"
+                aria-label="Open conversation menu"
+                aria-expanded="false">☰</button>
+
+        <a href="#dashboard" class="brand">⬡ NEXARAG</a>
+    </div>
+
+    <div class="quick-links">
+        <a href="#dashboard">Dashboard</a>
+        <a href="#documents">Content</a>
+        <a href="#chat">AI Desk</a>
+        <a href="#documentSummary" id="documentSummaryNavLink">Document Summary</a>
+    </div>
+
+    <div class="system-status">
+        <span class="status-item">API: <strong>Groq</strong></span>
+        <span class="status-item">Database: <strong>Pinecone</strong></span>
+        <span class="status-item">Embeddings: <strong>Active</strong></span>
+    </div>
+    <div class="user-area">
+        <span class="user-email" id="signedInEmail" title="Signed-in account"></span>
+        <button class="logout-btn" id="logoutBtn" type="button">Logout</button>
+    </div>
+</nav>
+
+<main class="container" id="dashboard">
+
+    <header class="hero">
+        <div>
+            <h1>NexaRAG Workspace</h1>
+            <p>Your intelligent workspace for documents, images and videos.</p>
+        </div>
+        <div class="tech-badge">Pinecone · Groq · Vision AI</div>
+    </header>
+
+    <p class="intro">
+        Upload your content on the left and interact with your AI Research Desk on the right.
+    </p>
+
+    <div class="workspace">
+
+        <!-- CONTENT STUDIO -->
+
+        <section class="panel upload-panel" id="documents">
+
+            <h2 class="panel-title">
+                <span class="step-number">01</span>
+                Content Studio
+            </h2>
+
+            <p class="panel-description">Upload and manage your knowledge base.</p>
+
+            <div class="upload-tabs" role="tablist" aria-label="Content upload types">
+                <button class="upload-tab active" type="button" role="tab"
+                        aria-selected="true" aria-controls="documentUploadPanel"
+                        data-upload-tab="documentUploadPanel">📄 Documents</button>
+
+                <button class="upload-tab" type="button" role="tab"
+                        aria-selected="false" aria-controls="imageUploadPanel"
+                        data-upload-tab="imageUploadPanel">🖼️ Images</button>
+
+                <button class="upload-tab" type="button" role="tab"
+                        aria-selected="false" aria-controls="videoUploadPanel"
+                        data-upload-tab="videoUploadPanel">🎬 Videos</button>
+            </div>
+
+            <!-- DOCUMENTS -->
+
+            <div class="upload-tab-panel active" id="documentUploadPanel" role="tabpanel">
+
+                <div class="upload-group">
+                    <div class="section-heading"><h3>Upload Documents</h3></div>
+                    <p class="section-description">PDF, DOCX, TXT and CSV · Maximum 25 MB each</p>
+
+                    <div class="dropzone" id="dropzone" tabindex="0">
+                        <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.csv" multiple>
+                        <div>
+                            <div class="upload-icon">↑</div>
+                            <p><span class="gold-text">Choose documents</span> or drag and drop</p>
+                            <span class="drop-hint">Multiple files supported</span>
+                        </div>
+                    </div>
+
+                    <div id="fileList"></div>
+
+                    <button class="primary-btn" id="ingestBtn" type="button" disabled>
+                        Upload & Index Documents
+                    </button>
+
+                    <div class="status-message" id="ingestStatus" role="status" aria-live="polite"></div>
+                </div>
+            </div>
+
+            <!-- IMAGES -->
+
+            <div class="upload-tab-panel" id="imageUploadPanel" role="tabpanel" hidden>
+                <div class="upload-group">
+                    <div class="section-heading"><h3>Upload Images</h3></div>
+                    <p class="section-description">JPG, JPEG, PNG and WEBP · Maximum 25 MB each</p>
+
+                    <div class="dropzone" id="imageDropzone" tabindex="0">
+                        <input type="file" id="imageInput" accept=".jpg,.jpeg,.png,.webp" multiple>
+                        <div>
+                            <div class="upload-icon">▧</div>
+                            <p><span class="gold-text">Choose images</span> or drag and drop</p>
+                            <span class="drop-hint">Upload images for Vision AI analysis</span>
+                        </div>
+                    </div>
+
+                    <div id="imageFileList"></div>
+
+                    <button class="primary-btn" id="uploadImagesBtn" type="button" disabled>
+                        Upload Images
+                    </button>
+
+                    <div class="status-message" id="imageUploadStatus" role="status" aria-live="polite"></div>
+                </div>
+            </div>
+
+            <!-- VIDEOS -->
+
+            <div class="upload-tab-panel" id="videoUploadPanel" role="tabpanel" hidden>
+                <div class="upload-group" id="videoUploadSection">
+                    <div class="section-heading"><h3>Upload Video</h3></div>
+                    <p class="section-description">MP4, MOV, AVI, MKV and WEBM · Maximum 200 MB</p>
+
+                    <div class="video-dropzone" id="videoDropzone" tabindex="0"
+                         role="button" aria-label="Select a video">
+                        <input type="file" id="videoInput" accept=".mp4,.mov,.avi,.mkv,.webm,video/*">
+                        <div>
+                            <div class="upload-icon">▷</div>
+                            <p><span class="gold-text">Choose a video</span> or drag and drop</p>
+                            <span class="drop-hint">Video frame and audio analysis</span>
+                        </div>
+                    </div>
+
+                    <div id="videoFileName" class="status-message">No video selected.</div>
+
+                    <button class="primary-btn" id="uploadVideoBtn" type="button" disabled>
+                        Upload & Process Video
+                    </button>
+
+                    <div class="status-message" id="videoUploadStatus" role="status" aria-live="polite"></div>
+
+                    <div class="video-url-section">
+                        <h4>Import Video from URL</h4>
+                        <p>Import a video from a compatible website using yt-dlp.</p>
+
+                        <label class="field-label" for="videoUrlInput">Video URL</label>
+                        <input class="field-control" type="url" id="videoUrlInput"
+                               placeholder="https://example.com/video" autocomplete="url">
+
+                        <button class="primary-btn" id="importVideoUrlBtn" type="button" disabled>
+                            Import Video URL
+                        </button>
+
+                        <div class="status-message" id="videoUrlStatus" role="status" aria-live="polite"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KNOWLEDGE LIBRARY -->
+
+            <div class="library-section">
+                <div class="section-heading">
+                    <h3>Knowledge Library</h3>
+                    <button class="secondary-btn" id="refreshDocumentsBtn" type="button">↻ Refresh</button>
+                </div>
+
+                <p class="section-description">
+                    Manage uploaded documents and images. Deleting a document also removes its indexed records.
+                </p>
+
+                <div class="document-list" id="documentList" aria-live="polite">
+                    <div class="file-item">Loading uploaded files...</div>
+                </div>
+
+                <div class="status-message" id="documentStatus" role="status" aria-live="polite"></div>
+            </div>
+
+        </section>
+
+        <!-- AI RESEARCH DESK -->
+
+        <section class="panel chat-panel" id="chat">
+
+            <div class="chat-heading">
+                <h2 class="panel-title">
+                    <span class="step-number">02</span>
+                    AI Research Desk
+                </h2>
+                <span class="ai-badge">● AI Assistant</span>
+            </div>
+
+            <p class="chat-intro">
+                Ask questions about your indexed documents and knowledge base.
+            </p>
+
+            <div class="current-conversation" id="currentConversationTitle">
+                Current chat: New conversation
+            </div>
+
+            <div id="chatLog" aria-live="polite">
+                <div class="empty-state" id="emptyState">
+                    <div>
+                        <div class="empty-icon">✧</div>
+                        <strong>Your AI workspace is ready.</strong>
+                        <p>Upload and index your content, then ask NexaRAG anything.</p>
+                    </div>
+                </div>
+            </div>
+
+            <form id="askForm">
+                <input type="text" id="questionInput"
+                       placeholder="Ask anything about your knowledge base..."
+                       autocomplete="off" required>
+
+                <button class="primary-btn" type="submit" id="askBtn">
+                    Ask AI →
+                </button>
+            </form>
+
+        </section>
+    </div>
+
+    <!-- DOCUMENT INTELLIGENCE MOVED TO DOCUMENT SUMMARY PAGE -->
+
+    <!-- ADVANCED TOOLS -->
+
+    <section class="advanced-section" id="advancedTools">
+
+        <div class="advanced-heading">
+            <h2>Advanced Tools</h2>
+            <p>Specialized analysis tools for your documents, images and videos.</p>
+        </div>
+
+        <div class="advanced-grid">
+
+            <!-- PDF FIGURE ANALYSIS -->
+
+            <section class="tool-card">
+                <h3>PDF Figure Analysis</h3>
+                <p>Analyze and index selected figures from an uploaded PDF.</p>
+
+                <label class="field-label" for="pdfSelect">Select PDF document</label>
+                <select class="field-control" id="pdfSelect">
+                    <option value="">Loading PDF files...</option>
+                </select>
+
+                <label class="field-label" for="figureNumbers">Figure numbers</label>
+                <input class="field-control" type="text" id="figureNumbers"
+                       placeholder="Example: 1 or 1, 2" autocomplete="off">
+
+                <div class="inline-actions">
+                    <button class="secondary-btn" id="refreshPdfBtn" type="button">Refresh PDFs</button>
+                    <button class="primary-btn" id="indexFiguresBtn" type="button" disabled>Analyze Figures</button>
+                </div>
+
+                <div class="status-message" id="figureIndexStatus" role="status" aria-live="polite"></div>
+            </section>
+
+            <!-- IMAGE UNDERSTANDING -->
+
+            <section class="tool-card">
+                <h3>Image Understanding</h3>
+                <p>Ask Vision AI about an uploaded image, chart, diagram or screenshot.</p>
+
+                <label class="field-label" for="imageSelect">Select uploaded image</label>
+                <select class="field-control" id="imageSelect">
+                    <option value="">Loading images...</option>
+                </select>
+
+                <label class="field-label" for="imageQuestion">Question about the image</label>
+                <input class="field-control" type="text" id="imageQuestion"
+                       placeholder="Describe this image..." autocomplete="off">
+
+                <button class="primary-btn" id="analyzeImageBtn" type="button" disabled>Analyze Image</button>
+
+                <div class="status-message" id="imageStatus" role="status" aria-live="polite"></div>
+            </section>
+
+            <!-- VIDEO Q&A -->
+
+            <section class="tool-card">
+                <h3>Video Q&A</h3>
+                <p>Ask questions about the extracted video frames and audio transcript.</p>
+
+                <div class="section-heading">
+                    <strong style="font-size:12px">Processed Videos</strong>
+                    <button class="secondary-btn" id="refreshVideosBtn" type="button">↻ Refresh</button>
+                </div>
+
+                <div class="video-list" id="videoList" aria-live="polite">
+                    <div class="file-item">Loading videos...</div>
+                </div>
+
+                <label class="field-label" for="videoSelect">Select a processed video</label>
+                <select class="field-control" id="videoSelect">
+                    <option value="">Loading videos...</option>
+                </select>
+
+                <label class="field-label" for="videoQuestion">Your question</label>
+                <input class="field-control" type="text" id="videoQuestion"
+                       placeholder="What is explained in this video?" autocomplete="off">
+
+                <div class="video-question-actions">
+                    <button class="primary-btn" id="askVideoBtn" type="button" disabled>
+                        Ask About Video
+                    </button>
+                </div>
+
+                <div class="status-message" id="videoAskStatus" role="status" aria-live="polite"></div>
+            </section>
+
+        </div>
+    </section>
+
+    <footer class="footer">
+        NexaRAG · AI-powered document intelligence and visual understanding.
+    </footer>
+
+</main>
+
+<!-- DEDICATED DOCUMENT SUMMARY VIEW (WITHIN THIS SAME index.html) -->
+<main class="container summary-page" id="documentSummary" hidden>
+    <div class="summary-page-header">
+        <div>
+            <h1>Document Summary</h1>
+            <p>Generate a clear, organized summary from any supported uploaded document.</p>
+        </div>
+        <button class="secondary-btn" id="backToDashboardBtn" type="button">← Back to Dashboard</button>
+    </div>
+
+    <section class="summary-workspace intelligence-workspace">
+        <div class="intelligence-tabs" role="tablist" aria-label="Document intelligence tools">
+            <button class="intelligence-tab active" type="button" role="tab" aria-selected="true" aria-controls="summaryTabPanel" id="summaryTabBtn" data-tab="summaryTabPanel">Document Summary</button>
+            <button class="intelligence-tab" type="button" role="tab" aria-selected="false" aria-controls="compareTabPanel" id="compareTabBtn" data-tab="compareTabPanel">Compare Documents</button>
+            <button class="intelligence-tab" type="button" role="tab" aria-selected="false" aria-controls="questionsTabPanel" id="questionsTabBtn" data-tab="questionsTabPanel">Generate Questions</button>
+        </div>
+
+        <section class="intelligence-tab-panel active" id="summaryTabPanel" role="tabpanel" aria-labelledby="summaryTabBtn">
+            <h2>Generate a document summary</h2>
+            <p>Select an uploaded document. NexaRAG will analyze its extracted content and display the summary below.</p>
+            <div class="summary-controls">
+                <div>
+                    <label class="field-label" for="summaryDocumentSelect">Select document</label>
+                    <select class="field-control" id="summaryDocumentSelect"><option value="">Load documents first</option></select>
+                </div>
+                <button class="primary-btn" id="summarizeDocumentBtn" type="button" disabled>Generate Summary</button>
+            </div>
+            <div class="status-message" id="summaryStatus" role="status" aria-live="polite"></div>
+            <div class="tool-output summary-result" id="summaryResult" aria-live="polite"></div>
+        </section>
+
+        <section class="intelligence-tab-panel" id="compareTabPanel" role="tabpanel" aria-labelledby="compareTabBtn" hidden>
+            <h2>Multi-Document Comparison</h2>
+            <p>Compare between two and five documents using a question or comparison focus.</p>
+            <div class="document-intelligence-card">
+
+                <h3>Multi-Document Comparison</h3>
+                <p>Compare between two and five documents using a question or comparison focus.</p>
+
+                <label class="field-label" for="compareDocumentsSelect">Select 2–5 documents</label>
+                <select class="field-control" id="compareDocumentsSelect" multiple size="5"
+                        aria-describedby="compareDocumentsHint">
+                </select>
+                <div class="document-tool-hint" id="compareDocumentsHint">
+                    Hold Ctrl while clicking to select multiple documents.
+                </div>
+
+                <label class="field-label" for="comparisonQuestionInput">What should be compared?</label>
+                <textarea class="field-control" id="comparisonQuestionInput" rows="3"
+                          placeholder="Compare their key ideas, similarities, differences and conclusions."></textarea>
+
+                <button class="primary-btn" id="compareDocumentsBtn" type="button" disabled>
+                    Compare Documents
+                </button>
+                <div class="status-message" id="comparisonStatus" role="status" aria-live="polite"></div>
+                <div class="tool-output" id="comparisonResult" aria-live="polite"></div>
+            </div>
+        </section>
+
+        <section class="intelligence-tab-panel" id="questionsTabPanel" role="tabpanel" aria-labelledby="questionsTabBtn" hidden>
+            <h2>Automatic Question Generation</h2>
+            <p>Generate questions supported by the selected document's content.</p>
+            <div class="document-intelligence-card">
+
+                <h3>Automatic Question Generation</h3>
+                <p>Generate questions supported by the selected document's content.</p>
+
+                <label class="field-label" for="questionsDocumentSelect">Select document</label>
+                <select class="field-control" id="questionsDocumentSelect">
+                    <option value="">Load documents first</option>
+                </select>
+
+                <label class="field-label" for="questionCountInput">Number of questions (1–15)</label>
+                <input class="field-control" type="number" id="questionCountInput"
+                       min="1" max="15" value="5">
+
+                <button class="primary-btn" id="generateQuestionsBtn" type="button" disabled>
+                    Generate Questions
+                </button>
+                <div class="status-message" id="questionsStatus" role="status" aria-live="polite"></div>
+                <div class="tool-output" id="questionsResult" aria-live="polite"></div>
+            </div>
+        </section>
+    </section>
+</main>
+
+<script>
+
+/* AUTHENTICATION */
+const authScreen = document.getElementById("authScreen");
+const loginTab = document.getElementById("loginTab");
+const registerTab = document.getElementById("registerTab");
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+const resetPasswordForm = document.getElementById("resetPasswordForm");
+const forgotPasswordLink = document.getElementById("forgotPasswordLink");
+const backToLoginBtn = document.getElementById("backToLoginBtn");
+const resetPasswordBtn = document.getElementById("resetPasswordBtn");
+const authMessage = document.getElementById("authMessage");
+const loginBtn = document.getElementById("loginBtn");
+const registerBtn = document.getElementById("registerBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const signedInEmail = document.getElementById("signedInEmail");
+let appInitialized = false;
+
+function showAuthMessage(message, type = "") {
+    authMessage.textContent = message;
+    authMessage.className = "auth-message" + (type ? " " + type : "");
+}
+
+function switchAuthTab(mode) {
+    const loginSelected = mode === "login";
+    loginTab.classList.toggle("active", loginSelected);
+    registerTab.classList.toggle("active", !loginSelected);
+    loginTab.setAttribute("aria-selected", String(loginSelected));
+    registerTab.setAttribute("aria-selected", String(!loginSelected));
+    loginForm.hidden = !loginSelected;
+    registerForm.hidden = loginSelected;
+    resetPasswordForm.hidden = true;
+    forgotPasswordLink.hidden = !loginSelected;
+    showAuthMessage("");
+}
+
+loginTab.addEventListener("click", () => switchAuthTab("login"));
+registerTab.addEventListener("click", () => switchAuthTab("register"));
+
+forgotPasswordLink.addEventListener("click", () => {
+    loginForm.hidden = true;
+    registerForm.hidden = true;
+    resetPasswordForm.hidden = false;
+    document.getElementById("resetEmail").value =
+        document.getElementById("loginEmail").value.trim();
+    showAuthMessage("");
+});
+
+backToLoginBtn.addEventListener("click", () => {
+    resetPasswordForm.hidden = true;
+    loginForm.hidden = false;
+    registerForm.hidden = true;
+    showAuthMessage("");
+});
+
+resetPasswordForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const email = document.getElementById("resetEmail").value.trim();
+    const newPassword = document.getElementById("newPassword").value;
+    const confirmPassword = document.getElementById("confirmNewPassword").value;
+
+    if (newPassword !== confirmPassword) {
+        showAuthMessage("New passwords do not match.", "error");
+        return;
+    }
+
+    resetPasswordBtn.disabled = true;
+    resetPasswordBtn.textContent = "Resetting...";
+    showAuthMessage("Updating your password...");
+
+    try {
+        const response = await fetch("/api/auth/reset-password", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                email,
+                new_password: newPassword,
+                confirm_password: confirmPassword
+            })
+        });
+
+        let data = {};
+        try { data = await response.json(); } catch (_) {}
+
+        if (!response.ok) {
+            const detail = data.detail || data.message || "Password reset failed.";
+            throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+        }
+
+        resetPasswordForm.reset();
+        resetPasswordForm.hidden = true;
+        loginForm.hidden = false;
+        registerForm.hidden = true;
+        document.getElementById("loginEmail").value = email;
+        document.getElementById("loginPassword").value = "";
+
+        showAuthMessage(
+            data.message || "Password updated successfully. Please log in.",
+            "ok"
+        );
+    } catch (error) {
+        showAuthMessage(error.message, "error");
+    } finally {
+        resetPasswordBtn.disabled = false;
+        resetPasswordBtn.textContent = "Reset Password";
+    }
+});
+
+function enterWorkspace(user) {
+    document.body.classList.add("authenticated");
+    const email = user && (user.email || user.user_email) ? (user.email || user.user_email) : "Signed in";
+    signedInEmail.textContent = email;
+    signedInEmail.title = email;
+
+    if (!appInitialized) {
+        appInitialized = true;
+        initializeNexaRAG();
+    }
+}
+
+async function submitAuthRequest(endpoint, email, password) {
+    const response = await fetch(endpoint, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({email, password})
+    });
+    let data = {};
+    try { data = await response.json(); } catch {}
+    if (!response.ok) {
+        const detail = data.detail || data.message || "Authentication request failed.";
+        throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    }
+    return data;
+}
+
+loginForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const email = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+    loginBtn.disabled = true;
+    loginBtn.textContent = "Signing in...";
+    showAuthMessage("Checking your account...");
+    try {
+        const data = await submitAuthRequest("/api/auth/login", email, password);
+        enterWorkspace(data.user || data);
+        showAuthMessage("");
+        loginForm.reset();
+    } catch (error) {
+        showAuthMessage(error.message, "error");
+    } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = "Login to NexaRAG";
+    }
+});
+
+registerForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const email = document.getElementById("registerEmail").value.trim();
+    const password = document.getElementById("registerPassword").value;
+    const confirmation = document.getElementById("confirmPassword").value;
+    if (password !== confirmation) {
+        showAuthMessage("Passwords do not match.", "error");
+        return;
+    }
+    if (password.length < 8) {
+        showAuthMessage("Password must contain at least 8 characters.", "error");
+        return;
+    }
+    registerBtn.disabled = true;
+    registerBtn.textContent = "Creating account...";
+    showAuthMessage("Creating your account...");
+    try {
+        await submitAuthRequest("/api/auth/register", email, password);
+        switchAuthTab("login");
+        document.getElementById("loginEmail").value = email;
+        document.getElementById("loginPassword").value = password;
+        showAuthMessage("Account created. Signing you in...");
+        const data = await submitAuthRequest("/api/auth/login", email, password);
+        enterWorkspace(data.user || data);
+        loginForm.reset();
+        registerForm.reset();
+        showAuthMessage("");
+    } catch (error) {
+        showAuthMessage(error.message, "error");
+    } finally {
+        registerBtn.disabled = false;
+        registerBtn.textContent = "Create account";
+    }
+});
+
+logoutBtn.addEventListener("click", async () => {
+    logoutBtn.disabled = true;
+    try {
+        const response = await fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
+        if (!response.ok) throw new Error("Logout failed.");
+        document.body.classList.remove("authenticated");
+        signedInEmail.textContent = "";
+        window.location.reload();
+    } catch (error) {
+        alert(error.message);
+    } finally {
+        logoutBtn.disabled = false;
+    }
+});
+
+async function checkExistingSession() {
+    try {
+        const response = await fetch("/api/auth/me", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+        if (!response.ok) {
+            document.body.classList.remove("authenticated");
+            return;
+        }
+        const data = await response.json();
+        if (data.authenticated === false) return;
+        enterWorkspace(data.user || data);
+    } catch {
+        showAuthMessage("Unable to connect to the NexaRAG server.", "error");
+    }
+}
+
+/* DOCUMENT INTELLIGENCE TAB SWITCHING */
+document.querySelectorAll(".intelligence-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+        document.querySelectorAll(".intelligence-tab").forEach(button => {
+            const selected = button === tab;
+            button.classList.toggle("active", selected);
+            button.setAttribute("aria-selected", String(selected));
+        });
+        document.querySelectorAll(".intelligence-tab-panel").forEach(panel => {
+            const selected = panel.id === tab.dataset.tab;
+            panel.hidden = !selected;
+            panel.classList.toggle("active", selected);
+        });
+    });
+});
+
+/* MARKDOWN CONFIGURATION */
+
+if (window.marked) {
+    marked.setOptions({gfm:true,breaks:true});
+}
+
+/* ELEMENT REFERENCES */
+
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("fileInput");
+const fileListEl = document.getElementById("fileList");
+const ingestBtn = document.getElementById("ingestBtn");
+const ingestStatus = document.getElementById("ingestStatus");
+
+const pdfSelect = document.getElementById("pdfSelect");
+const figureNumbers = document.getElementById("figureNumbers");
+const refreshPdfBtn = document.getElementById("refreshPdfBtn");
+const indexFiguresBtn = document.getElementById("indexFiguresBtn");
+const figureIndexStatus = document.getElementById("figureIndexStatus");
+
+const documentListEl = document.getElementById("documentList");
+const documentStatus = document.getElementById("documentStatus");
+const refreshDocumentsBtn = document.getElementById("refreshDocumentsBtn");
+
+const imageSelect = document.getElementById("imageSelect");
+const imageQuestion = document.getElementById("imageQuestion");
+const analyzeImageBtn = document.getElementById("analyzeImageBtn");
+const imageStatus = document.getElementById("imageStatus");
+
+const imageDropzone = document.getElementById("imageDropzone");
+const imageInput = document.getElementById("imageInput");
+const imageFileList = document.getElementById("imageFileList");
+const uploadImagesBtn = document.getElementById("uploadImagesBtn");
+const imageUploadStatus = document.getElementById("imageUploadStatus");
+
+let selectedImageFiles = [];
+
+const videoDropzone = document.getElementById("videoDropzone");
+const videoInput = document.getElementById("videoInput");
+const videoFileName = document.getElementById("videoFileName");
+const uploadVideoBtn = document.getElementById("uploadVideoBtn");
+const refreshVideosBtn = document.getElementById("refreshVideosBtn");
+const videoUploadStatus = document.getElementById("videoUploadStatus");
+
+const videoUrlInput = document.getElementById("videoUrlInput");
+const importVideoUrlBtn = document.getElementById("importVideoUrlBtn");
+const videoUrlStatus = document.getElementById("videoUrlStatus");
+
+const videoListEl = document.getElementById("videoList");
+const videoSelect = document.getElementById("videoSelect");
+const videoQuestion = document.getElementById("videoQuestion");
+const askVideoBtn = document.getElementById("askVideoBtn");
+const videoAskStatus = document.getElementById("videoAskStatus");
+
+let selectedVideoFile = null;
+let processedVideos = [];
+
+const chatLog = document.getElementById("chatLog");
+const askForm = document.getElementById("askForm");
+const questionInput = document.getElementById("questionInput");
+const askBtn = document.getElementById("askBtn");
+
+let selectedFiles = [];
+let turnCounter = 0;
+
+/* CONVERSATION STATE */
+
+let currentConversationId = null;
+let currentConversationName = "New conversation";
+let conversations = [];
+
+const conversationList = document.getElementById("conversationList");
+const currentConversationTitle = document.getElementById("currentConversationTitle");
+const conversationStatus = document.getElementById("conversationStatus");
+const newChatBtn = document.getElementById("newChatBtn");
+const closeChatBtn = document.getElementById("closeChatBtn");
+const refreshConversationsBtn = document.getElementById("refreshConversationsBtn");
+
+/* SIDEBAR CONTROLS */
+
+const menuBtn = document.getElementById("menuBtn");
+const closeSidebarBtn = document.getElementById("closeSidebarBtn");
+const conversationSidebar = document.getElementById("conversationSidebar");
+const sidebarOverlay = document.getElementById("sidebarOverlay");
+
+function openSidebar() {
+    conversationSidebar.classList.add("open");
+    sidebarOverlay.classList.add("active");
+    conversationSidebar.setAttribute("aria-hidden", "false");
+    menuBtn.setAttribute("aria-expanded", "true");
+    document.body.style.overflow = "hidden";
+}
+
+function closeSidebar() {
+    conversationSidebar.classList.remove("open");
+    sidebarOverlay.classList.remove("active");
+    conversationSidebar.setAttribute("aria-hidden", "true");
+    menuBtn.setAttribute("aria-expanded", "false");
+    document.body.style.overflow = "";
+}
+
+menuBtn.addEventListener("click", () => {
+    if (conversationSidebar.classList.contains("open")) {
+        closeSidebar();
+    } else {
+        openSidebar();
+    }
+});
+
+closeSidebarBtn.addEventListener("click", closeSidebar);
+sidebarOverlay.addEventListener("click", closeSidebar);
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && conversationSidebar.classList.contains("open")) {
+        closeSidebar();
+    }
+});
+
+/* COMMON API RESPONSE HELPER */
+
+async function readApiResponse(response) {
+    let data;
+
+    try {
+        data = await response.json();
+    } catch {
+        throw new Error("The server returned an invalid response.");
+    }
+
+    if (!response.ok) {
+        throw new Error(data.detail || data.message || "Request failed.");
+    }
+
+    return data;
+}
+
+/* STATUS MESSAGE HELPER */
+
+function setStatus(element, message, type = "") {
+    element.className = "status-message" + (type ? " " + type : "");
+    element.textContent = message;
+}
+
+/* UPLOAD TAB SWITCHING */
+
+const uploadTabs = document.querySelectorAll("[data-upload-tab]");
+const uploadPanels = document.querySelectorAll(".upload-tab-panel");
+
+uploadTabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+        const targetPanel = tab.dataset.uploadTab;
+
+        uploadTabs.forEach(item => {
+            const active = item === tab;
+            item.classList.toggle("active", active);
+            item.setAttribute("aria-selected", String(active));
+        });
+
+        uploadPanels.forEach(panel => {
+            const active = panel.id === targetPanel;
+            panel.classList.toggle("active", active);
+            panel.hidden = !active;
+        });
+    });
+});
+
+/* DOCUMENT FILE SELECTION */
+
+const DOCUMENT_EXTENSIONS = ["pdf", "docx", "txt", "csv"];
+const MAX_DOCUMENT_BYTES = 25 * 1024 * 1024;
+
+dropzone.addEventListener("click", () => fileInput.click());
+
+dropzone.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        fileInput.click();
+    }
+});
+
+dropzone.addEventListener("dragover", event => {
+    event.preventDefault();
+    dropzone.classList.add("dragover");
+});
+
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+
+dropzone.addEventListener("drop", event => {
+    event.preventDefault();
+    dropzone.classList.remove("dragover");
+    handleFiles(event.dataTransfer.files);
+});
+
+fileInput.addEventListener("change", event => handleFiles(event.target.files));
+
+function handleFiles(fileListObj) {
+    selectedFiles = [];
+    fileListEl.replaceChildren();
+
+    const errors = [];
+
+    Array.from(fileListObj || []).forEach(file => {
+        const ext = file.name.split(".").pop().toLowerCase();
+
+        if (!DOCUMENT_EXTENSIONS.includes(ext)) {
+            errors.push(file.name + ": unsupported document format.");
+            return;
+        }
+
+        if (file.size > MAX_DOCUMENT_BYTES) {
+            errors.push(file.name + ": exceeds 25 MB.");
+            return;
+        }
+
+        selectedFiles.push(file);
+
+        const item = document.createElement("div");
+        item.className = "file-item";
+        item.textContent = "📄 " + file.name;
+        fileListEl.appendChild(item);
+    });
+
+    ingestBtn.disabled = selectedFiles.length === 0;
+
+    setStatus(
+        ingestStatus,
+        errors.length ? errors.join(" ") : `${selectedFiles.length} document(s) selected.`,
+        errors.length ? "error" : ""
+    );
+}
+
+/* IMAGE FILE SELECTION */
+
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
+
+imageDropzone.addEventListener("click", () => imageInput.click());
+
+imageDropzone.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        imageInput.click();
+    }
+});
+
+imageDropzone.addEventListener("dragover", event => {
+    event.preventDefault();
+    imageDropzone.classList.add("dragover");
+});
+
+imageDropzone.addEventListener("dragleave", () => imageDropzone.classList.remove("dragover"));
+
+imageDropzone.addEventListener("drop", event => {
+    event.preventDefault();
+    imageDropzone.classList.remove("dragover");
+    handleImageFiles(event.dataTransfer.files);
+});
+
+imageInput.addEventListener("change", event => handleImageFiles(event.target.files));
+
+function handleImageFiles(fileListObj) {
+    selectedImageFiles = [];
+    imageFileList.replaceChildren();
+
+    const errors = [];
+
+    Array.from(fileListObj || []).forEach(file => {
+        const ext = file.name.split(".").pop().toLowerCase();
+
+        if (!IMAGE_EXTENSIONS.includes(ext)) {
+            errors.push(file.name + ": unsupported image format.");
+            return;
+        }
+
+        if (file.size > MAX_IMAGE_BYTES) {
+            errors.push(file.name + ": exceeds 25 MB.");
+            return;
+        }
+
+        selectedImageFiles.push(file);
+
+        const item = document.createElement("div");
+        item.className = "file-item";
+        item.textContent = `🖼️ ${file.name} · ${(file.size / 1024).toFixed(1)} KB`;
+        imageFileList.appendChild(item);
+    });
+
+    uploadImagesBtn.disabled = selectedImageFiles.length === 0;
+
+    setStatus(
+        imageUploadStatus,
+        errors.length ? errors.join(" ") : `${selectedImageFiles.length} image(s) selected.`,
+        errors.length ? "error" : ""
+    );
+}
+
+/* UPLOAD IMAGES */
+
+uploadImagesBtn.addEventListener("click", async () => {
+    if (!selectedImageFiles.length) return;
+
+    uploadImagesBtn.disabled = true;
+    setStatus(imageUploadStatus, "Uploading images. Please wait...", "pending");
+
+    const formData = new FormData();
+    selectedImageFiles.forEach(file => formData.append("files", file));
+
+    try {
+        const response = await fetch("/api/images/upload", {
+            method:"POST",
+            body:formData
+        });
+
+        const data = await readApiResponse(response);
+        const successful = data.results || [];
+        const failed = data.errors || [];
+
+        setStatus(
+            imageUploadStatus,
+            `${data.message || "Image upload completed."} ${data.successful ?? successful.length} successful, ${failed.length} failed.`,
+            failed.length ? "error" : "ok"
+        );
+
+        if (failed.length) console.error("Image upload errors:", failed);
+
+        selectedImageFiles = [];
+        imageInput.value = "";
+        imageFileList.replaceChildren();
+
+        await loadDocuments();
+
+    } catch (error) {
+        setStatus(imageUploadStatus, "Image upload failed: " + error.message, "error");
+    } finally {
+        uploadImagesBtn.disabled = selectedImageFiles.length === 0;
+    }
+});
+
+/* INGEST DOCUMENTS */
+
+ingestBtn.addEventListener("click", async () => {
+    if (!selectedFiles.length) return;
+
+    ingestBtn.disabled = true;
+    setStatus(ingestStatus, "Reading and indexing documents. Please wait...", "pending");
+
+    const formData = new FormData();
+    selectedFiles.forEach(file => formData.append("files", file));
+
+    try {
+        const response = await fetch("/api/ingest", {
+            method:"POST",
+            body:formData
+        });
+
+        const data = await readApiResponse(response);
+        const successful = data.results || [];
+        const failed = data.errors || [];
+
+        setStatus(
+            ingestStatus,
+            `${data.message || "Document ingestion completed."} ${successful.length} successful, ${failed.length} failed.`,
+            failed.length ? "error" : "ok"
+        );
+
+        if (failed.length) console.error("Document ingestion errors:", failed);
+
+        selectedFiles = [];
+        fileInput.value = "";
+        fileListEl.replaceChildren();
+
+        await Promise.all([loadPdfFiles(), loadDocuments()]);
+
+    } catch (error) {
+        setStatus(ingestStatus, "Error: " + error.message, "error");
+    } finally {
+        ingestBtn.disabled = selectedFiles.length === 0;
+    }
+});
+
+/* LOAD PDF FILES */
+
+async function loadPdfFiles() {
+    pdfSelect.disabled = true;
+    indexFiguresBtn.disabled = true;
+    pdfSelect.innerHTML = '<option value="">Loading PDF files...</option>';
+
+    try {
+        const response = await fetch("/api/pdfs");
+        const data = await readApiResponse(response);
+        const pdfs = data.pdfs || [];
+
+        pdfSelect.replaceChildren();
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = pdfs.length ? "Select a PDF" : "No PDF files found";
+        pdfSelect.appendChild(placeholder);
+
+        pdfs.forEach(pdf => {
+            const filename = typeof pdf === "string" ? pdf : pdf.filename;
+            if (!filename) return;
+
+            const option = document.createElement("option");
+            option.value = filename;
+            option.textContent = filename;
+            pdfSelect.appendChild(option);
+        });
+
+        pdfSelect.disabled = pdfs.length === 0;
+        updateFigureButton();
+
+    } catch (error) {
+        pdfSelect.innerHTML = '<option value="">Could not load PDF files</option>';
+        setStatus(figureIndexStatus, error.message, "error");
+    }
+}
+
+/* LOAD DOCUMENTS AND IMAGES */
+
+async function loadDocuments() {
+    documentListEl.replaceChildren();
+
+    const loading = document.createElement("div");
+    loading.className = "file-item";
+    loading.textContent = "Loading uploaded files...";
+    documentListEl.appendChild(loading);
+
+    try {
+        const response = await fetch("/api/documents");
+        const data = await readApiResponse(response);
+        const documents = data.documents || [];
+        refreshDocumentIntelligenceSelectors(documents);
+
+        documentListEl.replaceChildren();
+
+        if (!documents.length) {
+            const empty = document.createElement("div");
+            empty.className = "file-item";
+            empty.textContent = "No uploaded files found.";
+            documentListEl.appendChild(empty);
+        } else {
+            documents.forEach(doc => {
+                const row = document.createElement("div");
+                row.className = "document-row";
+
+                const info = document.createElement("div");
+                info.className = "document-info";
+
+                const displayName = doc.original_filename || doc.display_name || doc.filename;
+                info.textContent = "📄 " + displayName;
+
+                const details = document.createElement("small");
+                const size = Number(doc.size || doc.size_bytes || 0);
+
+                const extension = String(
+                    doc.extension || doc.filename?.split(".").pop() || ""
+                ).replace(".", "").toUpperCase();
+
+                details.textContent = `${extension} · ${(size / 1024).toFixed(1)} KB`;
+                info.appendChild(details);
+
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "delete-btn";
+                button.textContent = "Delete";
+
+                button.addEventListener("click", () => deleteDocument(doc.filename, button));
+
+                row.append(info, button);
+                documentListEl.appendChild(row);
+            });
+        }
+
+        const images = documents.filter(doc => {
+            const extension = String(
+                doc.extension || doc.filename?.split(".").pop() || ""
+            ).toLowerCase().replace(".", "");
+
+            return ["jpg", "jpeg", "png", "webp"].includes(extension);
+        });
+
+        imageSelect.replaceChildren();
+
+        const imagePlaceholder = document.createElement("option");
+        imagePlaceholder.value = "";
+        imagePlaceholder.textContent = images.length ? "Select an image" : "No uploaded images found";
+        imageSelect.appendChild(imagePlaceholder);
+
+        images.forEach(doc => {
+            const option = document.createElement("option");
+            option.value = doc.filename;
+            option.textContent = doc.original_filename || doc.display_name || doc.filename;
+            imageSelect.appendChild(option);
+        });
+
+        imageSelect.disabled = images.length === 0;
+        updateImageButton();
+
+        setStatus(documentStatus, `${documents.length} uploaded file(s).`);
+
+    } catch (error) {
+        documentListEl.replaceChildren();
+
+        const message = document.createElement("div");
+        message.className = "file-item";
+        message.textContent = "Could not load files: " + error.message;
+        documentListEl.appendChild(message);
+
+        setStatus(documentStatus, error.message, "error");
+    }
+}
+
+/* DELETE DOCUMENT OR IMAGE */
+
+async function deleteDocument(filename, button) {
+    if (!filename) return;
+
+    if (!window.confirm(
+        "Delete this uploaded file?\n\nDeleting a document also removes its indexed records. Images are removed from storage."
+    )) return;
+
+    button.disabled = true;
+    button.textContent = "Deleting...";
+
+    setStatus(documentStatus, "Deleting file...", "pending");
+
+    try {
+        const response = await fetch(
+            `/api/documents/${encodeURIComponent(filename)}`,
+            {method:"DELETE"}
+        );
+
+        const data = await readApiResponse(response);
+
+        setStatus(documentStatus, data.message || "File deleted.", "ok");
+        await Promise.all([loadDocuments(), loadPdfFiles()]);
+
+    } catch (error) {
+        setStatus(documentStatus, "Delete failed: " + error.message, "error");
+        button.disabled = false;
+        button.textContent = "Delete";
+    }
+}
+
+refreshDocumentsBtn.addEventListener("click", loadDocuments);
+
+/* VIDEO FILE SELECTION */
+
+const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
+const VIDEO_EXTENSIONS = ["mp4","mov","avi","mkv","webm"];
+
+function chooseVideo() {videoInput.click()}
+
+videoDropzone.addEventListener("click", chooseVideo);
+
+videoDropzone.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        chooseVideo();
+    }
+});
+
+videoDropzone.addEventListener("dragover", event => {
+    event.preventDefault();
+    videoDropzone.classList.add("dragover");
+});
+
+videoDropzone.addEventListener("dragleave", () => videoDropzone.classList.remove("dragover"));
+
+videoDropzone.addEventListener("drop", event => {
+    event.preventDefault();
+    videoDropzone.classList.remove("dragover");
+    setVideoFile(event.dataTransfer.files?.[0]);
+});
+
+videoInput.addEventListener("change", event => setVideoFile(event.target.files?.[0]));
+
+function setVideoFile(file) {
+    selectedVideoFile = null;
+    uploadVideoBtn.disabled = true;
+
+    if (!file) {
+        setStatus(videoFileName, "No video selected.");
+        return;
+    }
+
+    const extension = file.name.split(".").pop().toLowerCase();
+
+    if (!VIDEO_EXTENSIONS.includes(extension)) {
+        setStatus(videoFileName, "Unsupported video format.", "error");
+        videoInput.value = "";
+        return;
+    }
+
+    if (file.size > MAX_VIDEO_BYTES) {
+        setStatus(videoFileName, "Video exceeds the 200 MB maximum.", "error");
+        videoInput.value = "";
+        return;
+    }
+
+    selectedVideoFile = file;
+
+    setStatus(
+        videoFileName,
+        `${file.name} · ${(file.size / (1024 * 1024)).toFixed(2)} MB`
+    );
+
+    uploadVideoBtn.disabled = false;
+}
+
+/* UPLOAD VIDEO */
+
+uploadVideoBtn.addEventListener("click", async () => {
+    if (!selectedVideoFile) return;
+
+    const formData = new FormData();
+    formData.append("file", selectedVideoFile);
+
+    uploadVideoBtn.disabled = true;
+    setStatus(videoUploadStatus, "Uploading video and processing frames/audio. Please wait...", "pending");
+
+    try {
+        const response = await fetch("/api/videos/upload", {
+            method:"POST",
+            body:formData
+        });
+
+        const data = await readApiResponse(response);
+        const uploadedVideo = data.video || {};
+
+        setStatus(
+            videoUploadStatus,
+            data.message || `Video processed: ${uploadedVideo.filename || selectedVideoFile.name}`,
+            "ok"
+        );
+
+        selectedVideoFile = null;
+        videoInput.value = "";
+        setStatus(videoFileName, "No video selected.");
+
+        await loadVideos(uploadedVideo.video_id || "");
+
+    } catch (error) {
+        setStatus(videoUploadStatus, "Video upload failed: " + error.message, "error");
+    } finally {
+        uploadVideoBtn.disabled = !selectedVideoFile;
+    }
+});
+
+/* VIDEO URL IMPORT */
+
+function updateVideoUrlButton() {
+    const url = videoUrlInput.value.trim();
+    importVideoUrlBtn.disabled = !url || !/^https?:\/\/\S+$/i.test(url);
+}
+
+videoUrlInput.addEventListener("input", updateVideoUrlButton);
+
+videoUrlInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !importVideoUrlBtn.disabled) {
+        event.preventDefault();
+        importVideoUrlBtn.click();
+    }
+});
+
+importVideoUrlBtn.addEventListener("click", async () => {
+    const url = videoUrlInput.value.trim();
+
+    if (!url) return;
+
+    if (!/^https?:\/\/\S+$/i.test(url)) {
+        setStatus(videoUrlStatus, "Enter a valid HTTP or HTTPS video URL.", "error");
+        return;
+    }
+
+    importVideoUrlBtn.disabled = true;
+    videoUrlInput.disabled = true;
+
+    setStatus(videoUrlStatus, "Importing and processing video. Please wait...", "pending");
+
+    try {
+        const response = await fetch("/api/videos/import-url", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({url})
+        });
+
+        const data = await readApiResponse(response);
+        const importedVideo = data.video || {};
+
+        setStatus(videoUrlStatus, data.message || "Video imported successfully.", "ok");
+        videoUrlInput.value = "";
+
+        await loadVideos(importedVideo.video_id || "");
+
+    } catch (error) {
+        setStatus(videoUrlStatus, "Video import failed: " + error.message, "error");
+    } finally {
+        videoUrlInput.disabled = false;
+        updateVideoUrlButton();
+    }
+});
+
+/* LOAD AND DISPLAY VIDEOS */
+
+async function loadVideos(preferredVideoId = "") {
+    videoListEl.replaceChildren();
+
+    const loading = document.createElement("div");
+    loading.className = "file-item";
+    loading.textContent = "Loading processed videos...";
+    videoListEl.appendChild(loading);
+
+    videoSelect.disabled = true;
+
+    try {
+        const response = await fetch("/api/videos");
+        const data = await readApiResponse(response);
+
+        processedVideos = Array.isArray(data.videos) ? data.videos : [];
+
+        videoListEl.replaceChildren();
+        videoSelect.replaceChildren();
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = processedVideos.length ? "Select a video" : "No processed videos found";
+        videoSelect.appendChild(placeholder);
+
+        if (!processedVideos.length) {
+            const empty = document.createElement("div");
+            empty.className = "file-item";
+            empty.textContent = "No processed videos uploaded yet.";
+            videoListEl.appendChild(empty);
+        }
+
+        processedVideos.forEach(video => {
+            const id = video.video_id || video.id;
+            if (!id) return;
+
+            const filename = video.original_filename || video.filename || "Processed video";
+
+            const row = document.createElement("div");
+            row.className = "video-row";
+
+            const info = document.createElement("div");
+            info.className = "video-row-name";
+            info.textContent = "🎬 " + filename;
+
+            const details = document.createElement("small");
+            const duration = Number(video.duration_seconds || video.duration || 0);
+            details.textContent = duration ? `Duration: ${Math.round(duration)} seconds` : "Video ready";
+            info.appendChild(details);
+
+            if (video.source_url) {
+                const source = document.createElement("small");
+                source.textContent = "Imported from URL";
+                info.appendChild(source);
+            }
+
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "delete-btn";
+            remove.textContent = "Delete";
+            remove.addEventListener("click", () => deleteVideo(id, remove));
+
+            row.append(info, remove);
+            videoListEl.appendChild(row);
+
+            const option = document.createElement("option");
+            option.value = id;
+            option.textContent = filename;
+            videoSelect.appendChild(option);
+        });
+
+        videoSelect.disabled = videoSelect.options.length <= 1;
+
+        if (preferredVideoId) {
+            const preferred = Array.from(videoSelect.options)
+                .find(option => option.value === preferredVideoId);
+
+            if (preferred) videoSelect.value = preferredVideoId;
+        }
+
+        updateVideoAskButton();
+
+        setStatus(videoUploadStatus, `${processedVideos.length} processed video(s) loaded.`, "ok");
+
+    } catch (error) {
+        videoListEl.replaceChildren();
+
+        const message = document.createElement("div");
+        message.className = "file-item";
+        message.textContent = "Could not load videos: " + error.message;
+        videoListEl.appendChild(message);
+
+        videoSelect.replaceChildren();
+
+        const option = document.createElement("option");
+        option.value = "";
+        option.textContent = "Video list unavailable";
+        videoSelect.appendChild(option);
+
+        setStatus(videoAskStatus, error.message, "error");
+    }
+}
+
+/* DELETE VIDEO */
+
+async function deleteVideo(videoId, button) {
+    if (!window.confirm("Delete this processed video and its extracted analysis?")) return;
+
+    button.disabled = true;
+    button.textContent = "Deleting...";
+
+    try {
+        const response = await fetch(
+            `/api/videos/${encodeURIComponent(videoId)}`,
+            {method:"DELETE"}
+        );
+
+        const data = await readApiResponse(response);
+        setStatus(videoUploadStatus, data.message || "Video deleted.", "ok");
+
+        await loadVideos();
+
+    } catch (error) {
+        button.disabled = false;
+        button.textContent = "Delete";
+        setStatus(videoUploadStatus, error.message, "error");
+    }
+}
+
+/* VIDEO QUESTION BUTTON */
+
+function updateVideoAskButton() {
+    askVideoBtn.disabled = !videoSelect.value || !videoQuestion.value.trim();
+}
+
+videoSelect.addEventListener("change", updateVideoAskButton);
+videoQuestion.addEventListener("input", updateVideoAskButton);
+refreshVideosBtn.addEventListener("click", () => loadVideos());
+
+/* CHAT MESSAGE HELPERS */
+
+function showEmptyChat() {
+    chatLog.replaceChildren();
+
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.id = "emptyState";
+
+    const wrapper = document.createElement("div");
+
+    const icon = document.createElement("div");
+    icon.className = "empty-icon";
+    icon.textContent = "✧";
+
+    const heading = document.createElement("strong");
+    heading.textContent = "Your AI workspace is ready.";
+
+    const paragraph = document.createElement("p");
+    paragraph.textContent = "Upload and index your content, then ask NexaRAG anything.";
+
+    wrapper.append(icon, heading, paragraph);
+    empty.appendChild(wrapper);
+    chatLog.appendChild(empty);
+}
+
+function addTurn(role, text) {
+    const id = "turn-" + (turnCounter++);
+
+    const turn = document.createElement("div");
+    turn.className = "turn " + role;
+    turn.id = id;
+
+    const roleEl = document.createElement("div");
+    roleEl.className = "role";
+    roleEl.textContent = role === "question" ? "You asked" : "NexaRAG";
+
+    const contentEl = document.createElement("div");
+    contentEl.className = "content";
+    contentEl.textContent = text;
+
+    turn.append(roleEl, contentEl);
+    chatLog.appendChild(turn);
+    chatLog.scrollTop = chatLog.scrollHeight;
+
+    return id;
+}
+
+async function exportAnswer(answerText, fileFormat, button) {
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = "Preparing...";
+
+    try {
+        const title = currentConversationName && currentConversationName !== "No active conversation"
+            ? currentConversationName
+            : "NexaRAG AI Answer";
+
+        const response = await fetch(`/api/export-answer/${fileFormat}`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({title, answer: String(answerText ?? "")})
+        });
+
+        if (!response.ok) {
+            let message = `Export failed (${response.status}).`;
+            try {
+                const errorData = await response.json();
+                message = errorData.detail || errorData.message || message;
+            } catch (_) {}
+            throw new Error(message);
+        }
+
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const safeTitle = String(title)
+            .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 80) || "NexaRAG_AI_Answer";
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = `${safeTitle}.${fileFormat}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        button.textContent = "Downloaded";
+    } catch (error) {
+        alert(error.message || "Could not export the answer.");
+        button.textContent = originalLabel;
+    } finally {
+        button.disabled = false;
+        if (button.textContent === "Downloaded") {
+            setTimeout(() => { button.textContent = originalLabel; }, 1800);
+        }
+    }
+}
+
+function addAnswerExportButtons(turn, answerText) {
+    const existing = turn.querySelector(".answer-export-actions");
+    if (existing) existing.remove();
+
+    const actions = document.createElement("div");
+    actions.className = "answer-export-actions";
+    actions.setAttribute("aria-label", "Export AI answer");
+
+    const pdfButton = document.createElement("button");
+    pdfButton.type = "button";
+    pdfButton.className = "answer-export-btn";
+    pdfButton.textContent = "↓ Download PDF";
+    pdfButton.addEventListener("click", () => exportAnswer(answerText, "pdf", pdfButton));
+
+    const docxButton = document.createElement("button");
+    docxButton.type = "button";
+    docxButton.className = "answer-export-btn";
+    docxButton.textContent = "↓ Download DOCX";
+    docxButton.addEventListener("click", () => exportAnswer(answerText, "docx", docxButton));
+
+    actions.append(pdfButton, docxButton);
+    turn.appendChild(actions);
+}
+
+function updateAnswer(id, text, sources) {
+    const turn = document.getElementById(id);
+    if (!turn) return;
+
+    const contentEl = turn.querySelector(".content");
+    const safeText = String(text ?? "");
+
+    if (window.marked && window.DOMPurify) {
+        contentEl.innerHTML = DOMPurify.sanitize(marked.parse(safeText));
+    } else {
+        contentEl.textContent = safeText;
+    }
+
+    if (Array.isArray(sources) && sources.length) {
+        const sourcesDiv = document.createElement("div");
+        sourcesDiv.className = "sources";
+
+        sources.forEach(source => {
+            const badge = document.createElement("span");
+            badge.className = "source-badge";
+
+            const name = document.createElement("b");
+            name.textContent = source.source || source.filename || "Source";
+            badge.appendChild(name);
+
+            if (source.page !== undefined && source.page !== null) {
+                badge.appendChild(document.createTextNode(` · Page ${source.page}`));
+            }
+
+            if (source.figure_number !== undefined) {
+                badge.appendChild(document.createTextNode(` · Figure ${source.figure_number}`));
+            }
+
+            sourcesDiv.appendChild(badge);
+        });
+
+        turn.appendChild(sourcesDiv);
+    }
+
+    addAnswerExportButtons(turn, safeText);
+    chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+/* CONVERSATION MANAGEMENT */
+
+function getConversationId(conversation) {
+    return conversation.conversation_id || conversation.id || conversation.uuid || null;
+}
+
+function getConversationTitle(conversation) {
+    return conversation.title || conversation.name || "New conversation";
+}
+
+function formatConversationDate(value) {
+    if (!value) return "";
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+
+    return date.toLocaleString();
+}
+
+function updateCurrentConversationTitle() {
+    currentConversationTitle.textContent = "Current chat: " + currentConversationName;
+}
+
+async function loadConversations() {
+    conversationList.replaceChildren();
+
+    const loading = document.createElement("div");
+    loading.className = "conversation-empty";
+    loading.textContent = "Loading conversations...";
+    conversationList.appendChild(loading);
+
+    try {
+        const response = await fetch("/api/conversations");
+        const data = await readApiResponse(response);
+
+        conversations = Array.isArray(data.conversations)
+            ? data.conversations
+            : Array.isArray(data.items)
+                ? data.items
+                : [];
+
+        renderConversations();
+
+        setStatus(conversationStatus, `${conversations.length} conversation(s) found.`);
+
+    } catch (error) {
+        conversationList.replaceChildren();
+
+        const message = document.createElement("div");
+        message.className = "conversation-empty";
+        message.textContent = "Could not load history: " + error.message;
+        conversationList.appendChild(message);
+
+        setStatus(conversationStatus, error.message, "error");
+    }
+}
+
+function renderConversations() {
+    conversationList.replaceChildren();
+
+    if (!conversations.length) {
+        const empty = document.createElement("div");
+        empty.className = "conversation-empty";
+        empty.textContent = "No previous conversations yet. Start a new chat!";
+        conversationList.appendChild(empty);
+        return;
+    }
+
+    conversations.forEach(conversation => {
+        const id = getConversationId(conversation);
+        if (!id) return;
+
+        const row = document.createElement("div");
+        row.className = "conversation-row";
+
+        if (id === currentConversationId) {
+            row.classList.add("current");
+        }
+
+        const info = document.createElement("div");
+        info.className = "conversation-info";
+
+        const title = document.createElement("span");
+        title.className = "conversation-title";
+        title.textContent = getConversationTitle(conversation);
+
+        const date = document.createElement("small");
+        date.className = "conversation-date";
+
+        const dateValue =
+            conversation.updated_at ||
+            conversation.created_at ||
+            conversation.timestamp;
+
+        date.textContent = formatConversationDate(dateValue);
+
+        info.append(title, date);
+
+        const actions = document.createElement("div");
+        actions.className = "conversation-row-actions";
+
+        const openButton = document.createElement("button");
+        openButton.type = "button";
+        openButton.textContent = "Open";
+        openButton.addEventListener("click", () => openConversation(id));
+
+        const renameButton = document.createElement("button");
+        renameButton.type = "button";
+        renameButton.textContent = "Rename";
+        renameButton.addEventListener("click", () => renameConversation(id));
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "Delete";
+        deleteButton.className = "history-delete";
+        deleteButton.addEventListener("click", () => deleteConversation(id));
+
+        const downloadWrap = document.createElement("div");
+        downloadWrap.className = "history-download-wrap";
+
+        const downloadButton = document.createElement("button");
+        downloadButton.type = "button";
+        downloadButton.textContent = "Download ▾";
+        downloadButton.setAttribute("aria-haspopup", "true");
+        downloadButton.setAttribute("aria-expanded", "false");
+
+        const downloadMenu = document.createElement("div");
+        downloadMenu.className = "history-download-menu";
+        downloadMenu.hidden = true;
+
+        const pdfDownloadButton = document.createElement("button");
+        pdfDownloadButton.type = "button";
+        pdfDownloadButton.textContent = "Download PDF";
+        pdfDownloadButton.addEventListener("click", () => {
+            downloadMenu.hidden = true;
+            downloadButton.setAttribute("aria-expanded", "false");
+            exportConversation(id, "pdf", pdfDownloadButton);
+        });
+
+        const docxDownloadButton = document.createElement("button");
+        docxDownloadButton.type = "button";
+        docxDownloadButton.textContent = "Download DOCX";
+        docxDownloadButton.addEventListener("click", () => {
+            downloadMenu.hidden = true;
+            downloadButton.setAttribute("aria-expanded", "false");
+            exportConversation(id, "docx", docxDownloadButton);
+        });
+
+        downloadButton.addEventListener("click", () => {
+            downloadMenu.hidden = !downloadMenu.hidden;
+            downloadButton.setAttribute("aria-expanded", String(!downloadMenu.hidden));
+        });
+
+        downloadMenu.append(pdfDownloadButton, docxDownloadButton);
+        downloadWrap.append(downloadButton, downloadMenu);
+
+        actions.append(openButton, renameButton, deleteButton, downloadWrap);
+        row.append(info, actions);
+        conversationList.appendChild(row);
+    });
+}
+
+function extractMessages(data) {
+    if (Array.isArray(data.messages)) return data.messages;
+    if (Array.isArray(data.conversation?.messages)) return data.conversation.messages;
+    if (Array.isArray(data.data?.messages)) return data.data.messages;
+    return [];
+}
+
+async function exportConversation(conversationId, fileFormat, button) {
+    const originalLabel = button.textContent;
+    button.disabled = true;
+    button.textContent = "Preparing...";
+
+    try {
+        const conversationResponse = await fetch(
+            `/api/conversations/${encodeURIComponent(conversationId)}`
+        );
+        const data = await readApiResponse(conversationResponse);
+        const conversation = data.conversation || data.data || data;
+        const messages = extractMessages(data);
+
+        if (!messages.length) {
+            throw new Error("This conversation has no messages to download.");
+        }
+
+        const title = getConversationTitle(conversation);
+        const transcript = [
+            `# ${title}`,
+            "",
+            `Exported from NexaRAG on ${new Date().toLocaleString()}`,
+            "",
+            "---",
+            ""
+        ];
+
+        let questionNumber = 0;
+        let answerNumber = 0;
+
+        messages.forEach(message => {
+            const role = String(message.role || "").toLowerCase();
+            const content = String(
+                message.content ?? message.message ?? message.text ?? ""
+            ).trim();
+
+            if (!content) return;
+
+            if (role === "user") {
+                questionNumber += 1;
+                transcript.push(`## Question ${questionNumber}`, "", content, "");
+            } else if (role === "assistant") {
+                answerNumber += 1;
+                transcript.push(`## Answer ${answerNumber}`, "", content, "");
+            }
+        });
+
+        if (questionNumber === 0 && answerNumber === 0) {
+            throw new Error("No question or answer messages were found.");
+        }
+
+        const exportResponse = await fetch(`/api/export-answer/${fileFormat}`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                title: title,
+                answer: transcript.join("\n")
+            })
+        });
+
+        if (!exportResponse.ok) {
+            let message = `Export failed (${exportResponse.status}).`;
+            try {
+                const errorData = await exportResponse.json();
+                message = errorData.detail || errorData.message || message;
+            } catch (_) {}
+            throw new Error(message);
+        }
+
+        const blob = await exportResponse.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const safeTitle = String(title)
+            .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
+            .replace(/\\s+/g, " ")
+            .trim()
+            .slice(0, 80) || "NexaRAG_Conversation";
+
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = `${safeTitle}.${fileFormat}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+
+        button.textContent = "Downloaded";
+    } catch (error) {
+        alert(error.message || "Could not download the conversation.");
+        button.textContent = originalLabel;
+    } finally {
+        button.disabled = false;
+        if (button.textContent === "Downloaded") {
+            window.setTimeout(() => { button.textContent = originalLabel; }, 1800);
+        }
+    }
+}
+
+async function openConversation(conversationId) {
+    if (!conversationId) return;
+
+    setStatus(conversationStatus, "Opening conversation...", "pending");
+
+    try {
+        const response = await fetch(
+            `/api/conversations/${encodeURIComponent(conversationId)}`
+        );
+
+        const data = await readApiResponse(response);
+        const conversation = data.conversation || data.data || data;
+        const messages = extractMessages(data);
+
+        currentConversationId = getConversationId(conversation) || conversationId;
+        currentConversationName = getConversationTitle(conversation);
+
+        showEmptyChat();
+
+        messages.forEach(message => {
+            const role = String(message.role || "").toLowerCase();
+            const content = message.content ?? message.message ?? message.text ?? "";
+
+            if (role === "user") {
+                addTurn("question", content);
+            } else if (role === "assistant") {
+                const id = addTurn("answer", content);
+                updateAnswer(id, content, message.sources || []);
+            }
+        });
+
+        if (messages.length) {
+            const empty = document.getElementById("emptyState");
+            if (empty) empty.remove();
+        }
+
+        updateCurrentConversationTitle();
+        renderConversations();
+
+        setStatus(conversationStatus, "Conversation opened.", "ok");
+
+        closeSidebar();
+
+    } catch (error) {
+        setStatus(conversationStatus, "Could not open conversation: " + error.message, "error");
+    }
+}
+
+/* NEW CHAT */
+
+function startNewChat() {
+    currentConversationId = null;
+    currentConversationName = "New conversation";
+
+    showEmptyChat();
+    updateCurrentConversationTitle();
+    renderConversations();
+
+    questionInput.value = "";
+
+    setStatus(conversationStatus, "New chat started.", "ok");
+
+    closeSidebar();
+    questionInput.focus();
+}
+
+/* CLOSE CHAT WITHOUT DELETING IT */
+
+function closeCurrentChat() {
+    if (!currentConversationId) {
+        setStatus(
+            conversationStatus,
+            "There is no open conversation.",
+            "pending"
+        );
+        closeSidebar();
+        return;
+    }
+
+    // Clear the active chat from the screen.
+    // The saved conversation and its messages remain in the database.
+
+    currentConversationId = null;
+    currentConversationName = "No active conversation";
+
+    showEmptyChat();
+    updateCurrentConversationTitle();
+    renderConversations();
+
+    questionInput.value = "";
+
+    setStatus(
+        conversationStatus,
+        "Chat closed. Your conversation is safely saved in history.",
+        "ok"
+    );
+
+    closeSidebar();
+    questionInput.focus();
+}
+
+/* RENAME CONVERSATION */
+
+async function renameConversation(conversationId) {
+    const conversation = conversations.find(
+        item => getConversationId(item) === conversationId
+    );
+
+    if (!conversation) return;
+
+    const oldTitle = getConversationTitle(conversation);
+    const newTitle = window.prompt("Enter a new conversation title:", oldTitle);
+
+    if (newTitle === null) return;
+
+    const title = newTitle.trim();
+
+    if (!title) {
+        setStatus(conversationStatus, "Conversation title cannot be empty.", "error");
+        return;
+    }
+
+    if (title.length > 100) {
+        setStatus(conversationStatus, "Title cannot exceed 100 characters.", "error");
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `/api/conversations/${encodeURIComponent(conversationId)}`,
+            {
+                method:"PATCH",
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({title})
+            }
+        );
+
+        await readApiResponse(response);
+
+        if (currentConversationId === conversationId) {
+            currentConversationName = title;
+            updateCurrentConversationTitle();
+        }
+
+        setStatus(conversationStatus, "Conversation renamed successfully.", "ok");
+        await loadConversations();
+
+    } catch (error) {
+        setStatus(conversationStatus, "Rename failed: " + error.message, "error");
+    }
+}
+
+/* DELETE CONVERSATION */
+
+async function deleteConversation(conversationId) {
+    const conversation = conversations.find(
+        item => getConversationId(item) === conversationId
+    );
+
+    const title = conversation ? getConversationTitle(conversation) : "this conversation";
+
+    if (!window.confirm(`Delete "${title}" and all its messages? This cannot be undone.`)) {
+        return;
+    }
+
+    try {
+        const response = await fetch(
+            `/api/conversations/${encodeURIComponent(conversationId)}`,
+            {method:"DELETE"}
+        );
+
+        await readApiResponse(response);
+
+        if (currentConversationId === conversationId) {
+            currentConversationId = null;
+            currentConversationName = "New conversation";
+            showEmptyChat();
+            updateCurrentConversationTitle();
+        }
+
+        setStatus(conversationStatus, "Conversation deleted.", "ok");
+        await loadConversations();
+
+    } catch (error) {
+        setStatus(conversationStatus, "Delete failed: " + error.message, "error");
+    }
+}
+
+/* CONVERSATION BUTTON EVENTS */
+
+newChatBtn.addEventListener("click", startNewChat);
+closeChatBtn.addEventListener("click", closeCurrentChat);
+refreshConversationsBtn.addEventListener("click", loadConversations);
+
+/* VIDEO QUESTION ANSWERING */
+
+askVideoBtn.addEventListener("click", async () => {
+    const videoId = videoSelect.value;
+    const question = videoQuestion.value.trim();
+
+    if (!videoId || !question) return;
+
+    askVideoBtn.disabled = true;
+    setStatus(videoAskStatus, "Analyzing video evidence...", "pending");
+
+    const emptyState = document.getElementById("emptyState");
+    if (emptyState) emptyState.remove();
+
+    addTurn("question", "Video question: " + question);
+
+    const pendingId = addTurn("answer", "Thinking about the video...");
+
+    try {
+        const response = await fetch(
+            `/api/videos/${encodeURIComponent(videoId)}/ask`,
+            {
+                method:"POST",
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({
+                    question:question,
+                    conversation_id:currentConversationId
+                })
+            }
+        );
+
+        const data = await readApiResponse(response);
+
+        if (data.conversation_id) {
+            currentConversationId = data.conversation_id;
+        }
+
+        if (data.conversation?.id && !currentConversationId) {
+            currentConversationId = data.conversation.id;
+        }
+
+        updateAnswer(
+            pendingId,
+            data.answer || "No answer was returned.",
+            data.sources || []
+        );
+
+        const matchingConversation = conversations.find(
+            item => getConversationId(item) === currentConversationId
+        );
+
+        if (matchingConversation) {
+            currentConversationName = getConversationTitle(matchingConversation);
+        } else if (
+            currentConversationName === "New conversation" ||
+            currentConversationName === "No active conversation"
+        ) {
+            currentConversationName = question.length > 45
+                ? question.substring(0, 45) + "..."
+                : question;
+        }
+
+        updateCurrentConversationTitle();
+
+        await loadConversations();
+        renderConversations();
+
+        setStatus(videoAskStatus, "Video question answered.", "ok");
+        videoQuestion.value = "";
+
+    } catch (error) {
+        updateAnswer(pendingId, "Error: " + error.message, []);
+        setStatus(videoAskStatus, error.message, "error");
+    } finally {
+        updateVideoAskButton();
+    }
+});
+
+/* IMAGE ANALYSIS */
+
+function updateImageButton() {
+    analyzeImageBtn.disabled = !imageSelect.value || !imageQuestion.value.trim();
+}
+
+imageSelect.addEventListener("change", updateImageButton);
+imageQuestion.addEventListener("input", updateImageButton);
+
+analyzeImageBtn.addEventListener("click", async () => {
+    const filename = imageSelect.value;
+    const question = imageQuestion.value.trim();
+
+    if (!filename || !question) return;
+
+    analyzeImageBtn.disabled = true;
+    setStatus(imageStatus, "Analyzing image with Groq Vision...", "pending");
+
+    const emptyState = document.getElementById("emptyState");
+    if (emptyState) emptyState.remove();
+
+    addTurn("question", `Image: ${filename}\\n${question}`);
+
+    const pendingId = addTurn("answer", "Analyzing image...");
+
+    try {
+        const response = await fetch("/api/images/ask", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({
+                filename:filename,
+                question:question,
+                conversation_id:currentConversationId
+            })
+        });
+
+        const data = await readApiResponse(response);
+
+        if (data.conversation_id) {
+            currentConversationId = data.conversation_id;
+        }
+
+        updateAnswer(
+            pendingId,
+            data.answer || "No answer was returned.",
+            data.sources || []
+        );
+
+        const matchingConversation = conversations.find(
+            item => getConversationId(item) === currentConversationId
+        );
+
+        if (matchingConversation) {
+            currentConversationName = getConversationTitle(matchingConversation);
+        } else if (
+            currentConversationName === "New conversation" ||
+            currentConversationName === "No active conversation"
+        ) {
+            currentConversationName = question.length > 45
+                ? question.substring(0, 45) + "..."
+                : question;
+        }
+
+        updateCurrentConversationTitle();
+
+        await loadConversations();
+
+        setStatus(imageStatus, "Image analysis completed.", "ok");
+        imageQuestion.value = "";
+
+    } catch (error) {
+        updateAnswer(pendingId, "Error: " + error.message, []);
+        setStatus(imageStatus, error.message, "error");
+    } finally {
+        updateImageButton();
+    }
+});
+
+/* PDF FIGURE INDEXING */
+
+function updateFigureButton() {
+    indexFiguresBtn.disabled = !pdfSelect.value || !figureNumbers.value.trim();
+}
+
+pdfSelect.addEventListener("change", updateFigureButton);
+figureNumbers.addEventListener("input", updateFigureButton);
+refreshPdfBtn.addEventListener("click", loadPdfFiles);
+
+indexFiguresBtn.addEventListener("click", async () => {
+    const filename = pdfSelect.value;
+    const rawNumbers = figureNumbers.value.trim();
+
+    if (!filename) {
+        setStatus(figureIndexStatus, "Please select a PDF.", "error");
+        return;
+    }
+
+    if (!rawNumbers) {
+        setStatus(figureIndexStatus, "Enter at least one figure number.", "error");
+        return;
+    }
+
+    const parts = rawNumbers.split(",").map(value => value.trim());
+
+    if (parts.some(value => !/^[1-9]\d*$/.test(value))) {
+        setStatus(figureIndexStatus, "Enter positive figure numbers separated by commas.", "error");
+        return;
+    }
+
+    const numbers = parts.map(Number);
+
+    if (new Set(numbers).size !== numbers.length) {
+        setStatus(figureIndexStatus, "Duplicate figure numbers are not allowed.", "error");
+        return;
+    }
+
+    indexFiguresBtn.disabled = true;
+    setStatus(figureIndexStatus, "Analyzing PDF figures with Vision AI...", "pending");
+
+    try {
+        const response = await fetch("/api/index-figures", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({filename,figure_numbers:numbers})
+        });
+
+        const data = await readApiResponse(response);
+        const result = data.result || {};
+
+        let message = data.message || "PDF figure indexing completed.";
+
+        if (Object.keys(result).length) message += " " + JSON.stringify(result);
+
+        setStatus(figureIndexStatus, message, "ok");
+        figureNumbers.value = "";
+
+    } catch (error) {
+        setStatus(figureIndexStatus, "Error: " + error.message, "error");
+    } finally {
+        updateFigureButton();
+    }
+});
+
+/* DOCUMENT QUESTION ANSWERING WITH CONVERSATION MEMORY */
+
+askForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const question = questionInput.value.trim();
+    if (!question || askBtn.disabled) return;
+
+    const emptyState = document.getElementById("emptyState");
+    if (emptyState) emptyState.remove();
+
+    addTurn("question", question);
+
+    questionInput.value = "";
+    askBtn.disabled = true;
+
+    const pendingId = addTurn("answer", "Thinking...");
+
+    try {
+        const response = await fetch("/api/ask", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({
+                question:question,
+                conversation_id:currentConversationId
+            })
+        });
+
+        const data = await readApiResponse(response);
+
+        if (data.conversation_id) {
+            currentConversationId = data.conversation_id;
+        }
+
+        if (data.conversation?.id && !currentConversationId) {
+            currentConversationId = data.conversation.id;
+        }
+
+        updateAnswer(
+            pendingId,
+            data.answer || "No answer was returned.",
+            data.sources || []
+        );
+
+        const matchingConversation = conversations.find(
+            item => getConversationId(item) === currentConversationId
+        );
+
+        if (matchingConversation) {
+            currentConversationName = getConversationTitle(matchingConversation);
+        } else if (currentConversationName === "New conversation" ||
+                   currentConversationName === "No active conversation") {
+            currentConversationName = question.length > 45
+                ? question.substring(0,45) + "..."
+                : question;
+        }
+
+        updateCurrentConversationTitle();
+
+        await loadConversations();
+        renderConversations();
+
+    } catch (error) {
+        updateAnswer(pendingId, "Error: " + error.message, []);
+    } finally {
+        askBtn.disabled = false;
+        questionInput.focus();
+    }
+});
+
+/* IN-PAGE DOCUMENT SUMMARY NAVIGATION */
+
+const dashboardPage = document.getElementById("dashboard");
+const documentSummaryPage = document.getElementById("documentSummary");
+const documentSummaryNavLink = document.getElementById("documentSummaryNavLink");
+const backToDashboardBtn = document.getElementById("backToDashboardBtn");
+
+function showDocumentSummaryPage(updateHistory = true) {
+    dashboardPage.hidden = true;
+    documentSummaryPage.hidden = false;
+    if (updateHistory && window.location.hash !== "#documentSummary") {
+        history.pushState({page: "documentSummary"}, "", "#documentSummary");
+    }
+    window.scrollTo({top: 0, behavior: "smooth"});
+}
+
+function showDashboardPage(updateHistory = true) {
+    documentSummaryPage.hidden = true;
+    dashboardPage.hidden = false;
+    if (updateHistory && window.location.hash !== "#dashboard") {
+        history.pushState({page: "dashboard"}, "", "#dashboard");
+    }
+    window.scrollTo({top: 0, behavior: "smooth"});
+}
+
+documentSummaryNavLink.addEventListener("click", event => {
+    event.preventDefault();
+    showDocumentSummaryPage();
+});
+
+backToDashboardBtn.addEventListener("click", () => showDashboardPage());
+
+document.querySelectorAll('.quick-links a[href="#dashboard"], .quick-links a[href="#documents"], .quick-links a[href="#chat"], .brand[href="#dashboard"]').forEach(link => {
+    link.addEventListener("click", event => {
+        if (!dashboardPage.hidden) return;
+        event.preventDefault();
+        const target = link.getAttribute("href");
+        showDashboardPage();
+        if (target && target !== "#dashboard") {
+            requestAnimationFrame(() => document.querySelector(target)?.scrollIntoView({behavior: "smooth", block: "start"}));
+        }
+    });
+});
+
+window.addEventListener("popstate", () => {
+    if (window.location.hash === "#documentSummary") {
+        showDocumentSummaryPage(false);
+    } else {
+        showDashboardPage(false);
+    }
+});
+
+if (window.location.hash === "#documentSummary") {
+    showDocumentSummaryPage(false);
+}
+
+/* ADVANCED DOCUMENT INTELLIGENCE */
+
+const summaryDocumentSelect = document.getElementById("summaryDocumentSelect");
+const summarizeDocumentBtn = document.getElementById("summarizeDocumentBtn");
+const summaryStatus = document.getElementById("summaryStatus");
+const summaryResult = document.getElementById("summaryResult");
+
+const questionsDocumentSelect = document.getElementById("questionsDocumentSelect");
+const questionCountInput = document.getElementById("questionCountInput");
+const generateQuestionsBtn = document.getElementById("generateQuestionsBtn");
+const questionsStatus = document.getElementById("questionsStatus");
+const questionsResult = document.getElementById("questionsResult");
+
+const compareDocumentsSelect = document.getElementById("compareDocumentsSelect");
+const comparisonQuestionInput = document.getElementById("comparisonQuestionInput");
+const compareDocumentsBtn = document.getElementById("compareDocumentsBtn");
+const comparisonStatus = document.getElementById("comparisonStatus");
+const comparisonResult = document.getElementById("comparisonResult");
+
+function populateDocumentSelector(selectElement, documents, placeholder) {
+    const previousValue = selectElement.value;
+    selectElement.replaceChildren();
+
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = documents.length ? placeholder : "No uploaded documents found";
+    selectElement.appendChild(option);
+
+    documents.forEach(doc => {
+        const item = document.createElement("option");
+        item.value = doc.filename;
+        item.textContent = doc.original_filename || doc.display_name || doc.filename;
+        selectElement.appendChild(item);
+    });
+
+    if (previousValue && documents.some(doc => doc.filename === previousValue)) {
+        selectElement.value = previousValue;
+    }
+
+    selectElement.disabled = documents.length === 0;
+}
+
+function refreshDocumentIntelligenceSelectors(allDocuments) {
+    const supportedDocuments = allDocuments.filter(doc => {
+        const extension = String(
+            doc.extension || doc.filename?.split(".").pop() || ""
+        ).toLowerCase().replace(/^\./, "");
+        return ["pdf", "docx", "txt", "csv"].includes(extension);
+    });
+
+    populateDocumentSelector(
+        summaryDocumentSelect,
+        supportedDocuments,
+        "Select a document"
+    );
+    populateDocumentSelector(
+        questionsDocumentSelect,
+        supportedDocuments,
+        "Select a document"
+    );
+    populateDocumentSelector(
+        compareDocumentsSelect,
+        supportedDocuments,
+        "Choose documents below"
+    );
+
+    updateSummaryButton();
+    updateQuestionGenerationButton();
+    updateComparisonButton();
+}
+
+function renderToolOutput(element, heading, markdown, metadata = "") {
+    element.replaceChildren();
+
+    const title = document.createElement("h4");
+    title.textContent = heading;
+
+    const body = document.createElement("div");
+    body.className = "content";
+    const content = String(markdown ?? "No content was returned.");
+
+    if (window.marked && window.DOMPurify) {
+        body.innerHTML = DOMPurify.sanitize(marked.parse(content));
+    } else {
+        body.textContent = content;
+    }
+
+    element.append(title, body);
+
+    if (metadata) {
+        const meta = document.createElement("div");
+        meta.className = "tool-output-meta";
+        meta.textContent = metadata;
+        element.appendChild(meta);
+    }
+
+    element.classList.add("visible");
+}
+
+function getSelectedComparisonDocuments() {
+    return Array.from(compareDocumentsSelect.selectedOptions)
+        .map(option => option.value)
+        .filter(Boolean);
+}
+
+function updateSummaryButton() {
+    summarizeDocumentBtn.disabled = !summaryDocumentSelect.value;
+}
+
+function updateQuestionGenerationButton() {
+    const count = Number(questionCountInput.value);
+    generateQuestionsBtn.disabled = !questionsDocumentSelect.value ||
+        !Number.isInteger(count) || count < 1 || count > 15;
+}
+
+function updateComparisonButton() {
+    const selected = getSelectedComparisonDocuments();
+    compareDocumentsBtn.disabled = selected.length < 2 || selected.length > 5 ||
+        !comparisonQuestionInput.value.trim();
+}
+
+summaryDocumentSelect.addEventListener("change", updateSummaryButton);
+questionsDocumentSelect.addEventListener("change", updateQuestionGenerationButton);
+questionCountInput.addEventListener("input", updateQuestionGenerationButton);
+compareDocumentsSelect.addEventListener("change", updateComparisonButton);
+comparisonQuestionInput.addEventListener("input", updateComparisonButton);
+
+summarizeDocumentBtn.addEventListener("click", async () => {
+    const filename = summaryDocumentSelect.value;
+    if (!filename) return;
+
+    summarizeDocumentBtn.disabled = true;
+    summaryResult.classList.remove("visible");
+    setStatus(summaryStatus, "Reading the document and generating its summary. Please wait...", "pending");
+
+    try {
+        const response = await fetch("/api/documents/summarize", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({filename})
+        });
+        const data = await readApiResponse(response);
+
+        renderToolOutput(
+            summaryResult,
+            data.filename || filename,
+            data.summary || data.answer || "The server did not return summary text.",
+            data.chunks_processed !== undefined
+                ? `${data.chunks_processed} document chunks processed.`
+                : ""
+        );
+        setStatus(summaryStatus, data.message || "Document summary generated.", "ok");
+
+    } catch (error) {
+        setStatus(summaryStatus, "Summary failed: " + error.message, "error");
+    } finally {
+        updateSummaryButton();
+    }
+});
+
+generateQuestionsBtn.addEventListener("click", async () => {
+    const filename = questionsDocumentSelect.value;
+    const count = Number(questionCountInput.value);
+    if (!filename || !Number.isInteger(count) || count < 1 || count > 15) return;
+
+    generateQuestionsBtn.disabled = true;
+    questionsResult.classList.remove("visible");
+    setStatus(questionsStatus, "Extracting document content and generating questions. Please wait...", "pending");
+
+    try {
+        const response = await fetch("/api/documents/generate-questions", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({filename, count})
+        });
+        const data = await readApiResponse(response);
+
+        const metadata = [
+            data.chunks_processed !== undefined ? `${data.chunks_processed} chunks processed` : "",
+            data.chunks_sent_to_ai !== undefined ? `${data.chunks_sent_to_ai} excerpts sent to AI` : "",
+            data.note || ""
+        ].filter(Boolean).join(" · ");
+
+        renderToolOutput(
+            questionsResult,
+            `Questions for ${data.filename || filename}`,
+            data.questions || "The server did not return generated questions.",
+            metadata
+        );
+        setStatus(questionsStatus, data.message || "Questions generated.", "ok");
+
+    } catch (error) {
+        setStatus(questionsStatus, "Question generation failed: " + error.message, "error");
+    } finally {
+        updateQuestionGenerationButton();
+    }
+});
+
+compareDocumentsBtn.addEventListener("click", async () => {
+    const filenames = getSelectedComparisonDocuments();
+    const question = comparisonQuestionInput.value.trim();
+
+    if (filenames.length < 2 || filenames.length > 5 || !question) {
+        setStatus(comparisonStatus, "Select between two and five documents and enter a comparison question.", "error");
+        return;
+    }
+
+    compareDocumentsBtn.disabled = true;
+    comparisonResult.classList.remove("visible");
+    setStatus(comparisonStatus, "Extracting documents and comparing their content. Please wait...", "pending");
+
+    try {
+        const response = await fetch("/api/documents/compare", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({filenames, question})
+        });
+        const data = await readApiResponse(response);
+
+        const details = Array.isArray(data.document_details)
+            ? data.document_details.map(item => `${item.filename}: ${item.chunks_extracted} chunks`).join(" · ")
+            : `${data.documents_compared || filenames.length} documents compared`;
+
+        renderToolOutput(
+            comparisonResult,
+            "Document Comparison",
+            data.answer || "The server did not return a comparison.",
+            details
+        );
+        setStatus(comparisonStatus, data.message || "Document comparison completed.", "ok");
+
+    } catch (error) {
+        setStatus(comparisonStatus, "Comparison failed: " + error.message, "error");
+    } finally {
+        updateComparisonButton();
+    }
+});
+
+/* INITIALIZE APPLICATION AFTER AUTHENTICATION */
+
+function initializeNexaRAG() {
+    updateCurrentConversationTitle();
+    loadPdfFiles();
+    loadDocuments();
+    loadVideos();
+    loadConversations();
+}
+
+checkExistingSession();
+
+</script>
+
+</body>
+</html>

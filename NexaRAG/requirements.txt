@@ -1,0 +1,34 @@
+# NexaRAG - AI Document Assistant
+# Install with: python -m pip install -r requirements.txt
+
+# Vector database and retrieval
+pinecone
+sentence-transformers
+
+# Document processing
+pypdf
+python-docx
+python-multipart
+
+# Configuration and utilities
+python-dotenv
+numpy
+requests
+Pillow
+
+# FastAPI web application
+fastapi
+uvicorn[standard]
+jinja2
+
+# AI models and OCR
+groq
+easyocr
+
+# Image and video processing
+opencv-python-headless
+yt-dlp
+imageio-ffmpeg
+
+# PDF answer export
+reportlab
