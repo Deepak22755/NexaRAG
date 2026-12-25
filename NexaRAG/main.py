@@ -32,13 +32,13 @@ import re
 import shutil
 import secrets
 import socket
+import threading
 import uuid
 from io import BytesIO
 
 from pathlib import Path
 from urllib.parse import urlparse
 
-import yt_dlp
 
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.responses import HTMLResponse, StreamingResponse, JSONResponse
@@ -48,18 +48,9 @@ from starlette.requests import Request
 from starlette.middleware.sessions import SessionMiddleware
 from pydantic import BaseModel, Field
 
-from docx import Document as WordDocument
-from docx.shared import Inches, Pt
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib.enums import TA_LEFT
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, ListFlowable, ListItem
 from xml.sax.saxutils import escape
 
 from config import config
-from pipeline import RAGPipeline
-from video_processor import VideoProcessor
-from loaders.multi_format_loader import MultiFormatLoader
 
 from auth import (
     RegisterRequest,
@@ -416,49 +407,70 @@ class QuestionGenerationRequest(BaseModel):
 
 @app.on_event("startup")
 def startup_event():
-    global rag_pipeline
+    """Initialize only lightweight services during web-server startup.
 
+    The RAG pipeline and video processor are created on demand so the
+    service can bind its HTTP port without loading ML/video dependencies.
+    """
     try:
         init_conversation_db()
         print("Conversation database initialized successfully.")
-
     except Exception as exc:
         print(f"Conversation database initialization failed: {exc}")
 
-    try:
-        rag_pipeline = RAGPipeline()
-        print("NexaRAG RAG pipeline initialized successfully.")
-
-    except Exception as exc:
-        print(f"RAG pipeline initialization failed: {exc}")
+    print("NexaRAG startup complete. Heavy services will load on first use.")
 
 
 # ============================================================
 # PIPELINE HELPERS
 # ============================================================
 
+_PIPELINE_INIT_LOCK = threading.Lock()
+_VIDEO_INIT_LOCK = threading.Lock()
+
+
 def get_pipeline():
+    """Create the RAG pipeline only when a route first needs it."""
+    global rag_pipeline
+
     if rag_pipeline is None:
-        raise HTTPException(
-            status_code=503,
-            detail="RAG pipeline is not initialized.",
-        )
+        with _PIPELINE_INIT_LOCK:
+            if rag_pipeline is None:
+                try:
+                    # Import the RAG stack only when a protected endpoint
+                    # actually needs document retrieval or ingestion.
+                    from pipeline import RAGPipeline
+                    rag_pipeline = RAGPipeline()
+                    print("NexaRAG RAG pipeline initialized on demand.")
+                except Exception as exc:
+                    print(f"RAG pipeline initialization failed: {exc}")
+                    raise HTTPException(
+                        status_code=503,
+                        detail=f"RAG pipeline initialization failed: {exc}",
+                    ) from exc
 
     return rag_pipeline
 
 
 def get_video_processor():
+    """Import and initialize video processing only for video operations."""
     global video_processor
 
     if video_processor is None:
-        try:
-            video_processor = VideoProcessor()
-
-        except Exception as exc:
-            raise HTTPException(
-                status_code=503,
-                detail=f"Video processor initialization failed: {exc}",
-            )
+        with _VIDEO_INIT_LOCK:
+            if video_processor is None:
+                try:
+                    # OpenCV and other video dependencies are intentionally
+                    # imported only when a video endpoint is first used.
+                    from video_processor import VideoProcessor
+                    video_processor = VideoProcessor()
+                    print("Video processor initialized on demand.")
+                except Exception as exc:
+                    print(f"Video processor initialization failed: {exc}")
+                    raise HTTPException(
+                        status_code=503,
+                        detail=f"Video processor initialization failed: {exc}",
+                    ) from exc
 
     return video_processor
 
@@ -608,6 +620,8 @@ def extract_complete_document_chunks(
     """
 
     try:
+        from loaders.multi_format_loader import MultiFormatLoader
+
         loader = MultiFormatLoader(str(document_path))
         documents = loader.load()
 
@@ -1774,6 +1788,14 @@ def export_ai_answer(file_format: str, payload: ExportAnswerRequest):
 
     try:
         if file_format == "pdf":
+            # Load export libraries only when a PDF export is requested.
+            from reportlab.lib.pagesizes import A4
+            from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+            from reportlab.lib.enums import TA_LEFT
+            from reportlab.platypus import (
+                SimpleDocTemplate, Paragraph, Spacer, ListFlowable, ListItem
+            )
+
             styles = getSampleStyleSheet()
             title_style = ParagraphStyle(
                 "NexaTitle", parent=styles["Title"],
@@ -1817,6 +1839,10 @@ def export_ai_answer(file_format: str, payload: ExportAnswerRequest):
             media_type = "application/pdf"
 
         else:
+            # Load python-docx only when a DOCX export is requested.
+            from docx import Document as WordDocument
+            from docx.shared import Inches
+
             document = WordDocument()
             section = document.sections[0]
             section.top_margin = Inches(0.7)
@@ -2109,6 +2135,9 @@ def import_video_url(payload: VideoURLImportRequest):
         }
 
     try:
+        # Keep yt-dlp out of the normal application startup path.
+        import yt_dlp
+
         with yt_dlp.YoutubeDL(download_options) as downloader:
             info = downloader.extract_info(
                 url,
