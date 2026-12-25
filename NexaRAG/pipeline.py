@@ -75,7 +75,10 @@ class RAGPipeline:
         self.store = PineconeStore(
             api_key=config.PINECONE_API_KEY,
             index_name=config.PINECONE_INDEX_NAME,
-            dimension=self.embedder.dimension,
+            # all-MiniLM-L6-v2 produces 384-dimensional vectors.
+            # Use the configured index dimension without loading PyTorch
+            # or the embedding model during application startup.
+            dimension=384,
             cloud=config.PINECONE_CLOUD,
             region=config.PINECONE_REGION,
         )
