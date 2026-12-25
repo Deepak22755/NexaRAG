@@ -9,6 +9,7 @@ sentence-transformers
 pypdf
 python-docx
 python-multipart
+PyMuPDF
 
 # Configuration and utilities
 python-dotenv
