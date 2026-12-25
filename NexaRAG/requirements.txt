@@ -15,6 +15,7 @@ python-dotenv
 numpy
 requests
 Pillow
+itsdangerous
 
 # FastAPI web application
 fastapi
